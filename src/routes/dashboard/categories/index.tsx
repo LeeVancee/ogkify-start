@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { DashboardPageShell } from "@/components/dashboard/layout/page-shell";
 import { ResourceList } from "@/components/dashboard/resource/resource-list";
@@ -17,13 +17,13 @@ export const Route = createFileRoute("/dashboard/categories/")({
 
 function RouteComponent() {
   const { t } = useI18n();
-  const { data: categories } = useSuspenseQuery(adminCategoriesQueryOptions());
+  const categoriesQuery = useQuery(() => adminCategoriesQueryOptions());
 
   return (
     <DashboardPageShell title={t("dashboard.nav.categories")} hideHeader>
       <ResourceList
         title={t("dashboard.nav.categories")}
-        items={categories}
+        items={categoriesQuery.data}
         newHref="/dashboard/categories/new"
         editHref="/dashboard/categories/$id"
         accent="image"

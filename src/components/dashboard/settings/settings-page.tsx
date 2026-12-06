@@ -1,5 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "@tanstack/react-router";
 import {
   AlertCircle,
   LoaderCircle,
@@ -7,9 +5,11 @@ import {
   Save,
   Shield,
   User,
-} from "lucide-react";
-import { useState } from "react";
-import type { SetStateAction } from "react";
+} from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { useQueryClient } from "@tanstack/solid-query";
+import { useRouter } from "@tanstack/solid-router";
+import { createMemo, createSignal, Show } from "solid-js";
 
 import { CloudinaryImageUpload } from "@/components/dashboard/forms/cloudinary-image-upload";
 import { DashboardPageShell } from "@/components/dashboard/layout/page-shell";
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminQueryKeys } from "@/lib/admin/query-options";
 import { authClient } from "@/lib/auth-client";
+import { useSessionQuery } from "@/lib/auth-hooks";
 import { useI18n } from "@/lib/i18n";
 
 interface SettingsSession {
@@ -34,60 +35,50 @@ interface DashboardSettingsPageProps {
 }
 
 function useSettingsState(session: SettingsSession | null) {
-  const [state, setState] = useState({
-    profileValues: {
-      name: session?.user.name ?? "",
-      image: session?.user.image ?? "",
-    },
-    passwordValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
-    profilePending: false,
-    passwordPending: false,
-    profileMessage: "",
-    passwordMessage: "",
-    profileError: "",
-    passwordError: "",
+  const [profileValues, setProfileValues] = createSignal({
+    name: session?.user.name ?? "",
+    image: session?.user.image ?? "",
   });
-  const setField = <K extends keyof typeof state>(
-    key: K,
-    value: SetStateAction<(typeof state)[K]>,
-  ) =>
-    setState((current) => ({
-      ...current,
-      [key]: typeof value === "function" ? value(current[key]) : value,
-    }));
+  const [passwordValues, setPasswordValues] = createSignal({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+  const [profilePending, setProfilePending] = createSignal(false);
+  const [passwordPending, setPasswordPending] = createSignal(false);
+  const [profileMessage, setProfileMessage] = createSignal("");
+  const [passwordMessage, setPasswordMessage] = createSignal("");
+  const [profileError, setProfileError] = createSignal("");
+  const [passwordError, setPasswordError] = createSignal("");
+
   return {
-    ...state,
-    setProfileValues: (value: SetStateAction<typeof state.profileValues>) =>
-      setField("profileValues", value),
-    setPasswordValues: (value: SetStateAction<typeof state.passwordValues>) =>
-      setField("passwordValues", value),
-    setProfilePending: (value: SetStateAction<boolean>) =>
-      setField("profilePending", value),
-    setPasswordPending: (value: SetStateAction<boolean>) =>
-      setField("passwordPending", value),
-    setProfileMessage: (value: SetStateAction<string>) =>
-      setField("profileMessage", value),
-    setPasswordMessage: (value: SetStateAction<string>) =>
-      setField("passwordMessage", value),
-    setProfileError: (value: SetStateAction<string>) =>
-      setField("profileError", value),
-    setPasswordError: (value: SetStateAction<string>) =>
-      setField("passwordError", value),
+    profileValues,
+    setProfileValues,
+    passwordValues,
+    setPasswordValues,
+    profilePending,
+    setProfilePending,
+    passwordPending,
+    setPasswordPending,
+    profileMessage,
+    setProfileMessage,
+    passwordMessage,
+    setPasswordMessage,
+    profileError,
+    setProfileError,
+    passwordError,
+    setPasswordError,
   };
 }
 
-export function DashboardSettingsPage({
-  initialSession,
-}: DashboardSettingsPageProps) {
+export function DashboardSettingsPage(props: DashboardSettingsPageProps) {
   const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const sessionQuery = authClient.useSession();
-  const session = sessionQuery.data ?? initialSession;
+  const sessionQuery = useSessionQuery();
+  const session = createMemo(
+    () => sessionQuery.session ?? props.initialSession,
+  );
   const {
     profileValues,
     passwordValues,
@@ -105,14 +96,14 @@ export function DashboardSettingsPage({
     setPasswordMessage,
     setProfileError,
     setPasswordError,
-  } = useSettingsState(session);
+  } = useSettingsState(session());
 
-  async function handleProfileSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleProfileSubmit(event: SubmitEvent) {
     event.preventDefault();
     setProfileError("");
     setProfileMessage("");
 
-    const name = profileValues.name.trim();
+    const name = profileValues().name.trim();
     if (name.length < 2) {
       setProfileError(t("dashboard.settings.nameMin"));
       return;
@@ -121,10 +112,12 @@ export function DashboardSettingsPage({
     await authClient.updateUser(
       {
         name,
-        image: profileValues.image.trim() || null,
+        image: profileValues().image.trim() || null,
       },
       {
-        onRequest: () => setProfilePending(true),
+        onRequest: () => {
+          setProfilePending(true);
+        },
         onSuccess: async () => {
           setProfilePending(false);
           setProfileMessage(t("dashboard.settings.profileUpdated"));
@@ -146,33 +139,35 @@ export function DashboardSettingsPage({
     );
   }
 
-  async function handlePasswordSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handlePasswordSubmit(event: SubmitEvent) {
     event.preventDefault();
     setPasswordError("");
     setPasswordMessage("");
 
     if (
-      passwordValues.currentPassword.length < 6 ||
-      passwordValues.newPassword.length < 6 ||
-      passwordValues.confirmPassword.length < 6
+      passwordValues().currentPassword.length < 6 ||
+      passwordValues().newPassword.length < 6 ||
+      passwordValues().confirmPassword.length < 6
     ) {
       setPasswordError(t("dashboard.settings.passwordMin"));
       return;
     }
 
-    if (passwordValues.newPassword !== passwordValues.confirmPassword) {
+    if (passwordValues().newPassword !== passwordValues().confirmPassword) {
       setPasswordError(t("dashboard.settings.passwordMismatch"));
       return;
     }
 
     await authClient.changePassword(
       {
-        currentPassword: passwordValues.currentPassword,
-        newPassword: passwordValues.newPassword,
+        currentPassword: passwordValues().currentPassword,
+        newPassword: passwordValues().newPassword,
         revokeOtherSessions: true,
       },
       {
-        onRequest: () => setPasswordPending(true),
+        onRequest: () => {
+          setPasswordPending(true);
+        },
         onSuccess: () => {
           setPasswordPending(false);
           setPasswordMessage(t("dashboard.settings.passwordChanged"));
@@ -192,73 +187,75 @@ export function DashboardSettingsPage({
     );
   }
 
-  const userInitial = session?.user.name?.[0]?.toUpperCase() ?? "U";
+  const userInitial = createMemo(
+    () => session()?.user.name?.[0]?.toUpperCase() ?? "U",
+  );
 
   return (
     <DashboardPageShell title={t("dashboard.nav.settings")}>
-      <div className="grid h-full min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div class="grid h-full min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
         <form
           onSubmit={handleProfileSubmit}
-          className="dashboard-panel flex min-h-0 flex-col gap-4 p-4 md:p-5"
+          class="dashboard-panel flex min-h-0 flex-col gap-4 p-4 md:p-5"
         >
-          <div className="flex items-start justify-between gap-4">
+          <div class="flex items-start justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2 text-sm font-semibold">
-                <User className="size-4" />
+              <div class="flex items-center gap-2 text-sm font-semibold">
+                <User class="size-4" />
                 {t("dashboard.settings.profile")}
               </div>
             </div>
-            <Button type="submit" disabled={profilePending} className="gap-2">
-              {profilePending ? (
-                <LoaderCircle className="size-4 animate-spin" />
+            <Button type="submit" disabled={profilePending()} class="gap-2">
+              {profilePending() ? (
+                <LoaderCircle class="size-4 animate-spin" />
               ) : (
-                <Save className="size-4" />
+                <Save class="size-4" />
               )}
               {t("dashboard.settings.saveProfile")}
             </Button>
           </div>
 
-          <div className="grid flex-1 content-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
-            <div className="dashboard-subpanel h-fit p-4">
-              <Avatar className="mx-auto size-20">
-                {profileValues.image ? (
+          <div class="grid flex-1 content-start gap-5 lg:grid-cols-[12rem_minmax(0,1fr)]">
+            <div class="dashboard-subpanel h-fit p-4">
+              <Avatar class="mx-auto size-20">
+                {profileValues().image ? (
                   <AvatarImage
-                    src={profileValues.image}
-                    alt={profileValues.name}
+                    src={profileValues().image}
+                    alt={profileValues().name}
                   />
                 ) : null}
-                <AvatarFallback className="text-2xl">
-                  {userInitial}
+                <AvatarFallback class="text-2xl">
+                  {userInitial()}
                 </AvatarFallback>
               </Avatar>
-              <div className="mt-4 text-center">
-                <div className="font-medium">
-                  {session?.user.name ?? t("dashboard.settings.adminUser")}
+              <div class="mt-4 text-center">
+                <div class="font-medium">
+                  {session()?.user.name ?? t("dashboard.settings.adminUser")}
                 </div>
-                <div className="mt-1 truncate text-xs text-muted-foreground">
-                  {session?.user.email ?? t("dashboard.settings.noEmail")}
+                <div class="mt-1 truncate text-xs text-muted-foreground">
+                  {session()?.user.email ?? t("dashboard.settings.noEmail")}
                 </div>
               </div>
             </div>
 
-            <div className="space-y-5">
+            <div class="space-y-5">
               <Field label={t("dashboard.settings.name")}>
                 <Input
-                  value={profileValues.name}
-                  onChange={(event) =>
+                  value={profileValues().name}
+                  onInput={(event) =>
                     setProfileValues((current) => ({
                       ...current,
                       name: event.target.value,
                     }))
                   }
-                  disabled={profilePending}
+                  disabled={profilePending()}
                   placeholder={t("dashboard.settings.yourName")}
                 />
               </Field>
 
               <Field label={t("dashboard.settings.avatar")}>
                 <CloudinaryImageUpload
-                  value={profileValues.image ? [profileValues.image] : []}
+                  value={profileValues().image ? [profileValues().image] : []}
                   onChange={(images) =>
                     setProfileValues((current) => ({
                       ...current,
@@ -266,48 +263,53 @@ export function DashboardSettingsPage({
                     }))
                   }
                   maxFiles={1}
-                  disabled={profilePending}
+                  disabled={profilePending()}
                   imageAlt={
-                    profileValues.name || t("dashboard.settings.profileAvatar")
+                    profileValues().name ||
+                    t("dashboard.settings.profileAvatar")
                   }
                   showPreview={false}
                 />
               </Field>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div class="grid gap-4 sm:grid-cols-2">
                 <Field label={t("dashboard.settings.email")}>
-                  <Input value={session?.user.email ?? ""} disabled readOnly />
+                  <Input
+                    value={session()?.user.email ?? ""}
+                    disabled
+                    readonly
+                  />
                 </Field>
                 <Field label={t("dashboard.settings.role")}>
                   <Input
-                    value={session?.user.role ?? "user"}
+                    value={session()?.user.role ?? "user"}
                     disabled
-                    readOnly
+                    readonly
                   />
                 </Field>
               </div>
 
-              <FormMessage message={profileMessage} error={profileError} />
+              <FormMessage message={profileMessage()} error={profileError()} />
             </div>
           </div>
         </form>
 
         <form
           onSubmit={handlePasswordSubmit}
-          className="dashboard-panel flex flex-col gap-4 p-4 md:p-5"
+          class="dashboard-panel flex flex-col gap-4 p-4 md:p-5"
         >
           <div>
-            <div className="flex items-center gap-2 text-sm font-semibold">
-              <Shield className="size-4" />
+            <div class="flex items-center gap-2 text-sm font-semibold">
+              <Shield class="size-4" />
               {t("dashboard.settings.security")}
             </div>
           </div>
 
-          <div className="space-y-4">
+          <div class="space-y-4">
             <Field label={t("dashboard.settings.currentPassword")}>
               <PasswordInput
-                value={passwordValues.currentPassword}
-                disabled={passwordPending}
+                value={passwordValues().currentPassword}
+                disabled={passwordPending()}
                 onChange={(value) =>
                   setPasswordValues((current) => ({
                     ...current,
@@ -318,8 +320,8 @@ export function DashboardSettingsPage({
             </Field>
             <Field label={t("dashboard.settings.newPassword")}>
               <PasswordInput
-                value={passwordValues.newPassword}
-                disabled={passwordPending}
+                value={passwordValues().newPassword}
+                disabled={passwordPending()}
                 onChange={(value) =>
                   setPasswordValues((current) => ({
                     ...current,
@@ -330,8 +332,8 @@ export function DashboardSettingsPage({
             </Field>
             <Field label={t("dashboard.settings.confirmNewPassword")}>
               <PasswordInput
-                value={passwordValues.confirmPassword}
-                disabled={passwordPending}
+                value={passwordValues().confirmPassword}
+                disabled={passwordPending()}
                 onChange={(value) =>
                   setPasswordValues((current) => ({
                     ...current,
@@ -342,17 +344,17 @@ export function DashboardSettingsPage({
             </Field>
           </div>
 
-          <FormMessage message={passwordMessage} error={passwordError} />
+          <FormMessage message={passwordMessage()} error={passwordError()} />
 
           <Button
             type="submit"
-            disabled={passwordPending}
-            className="mt-auto gap-2"
+            disabled={passwordPending()}
+            class="mt-auto gap-2"
           >
-            {passwordPending ? (
-              <LoaderCircle className="size-4 animate-spin" />
+            {passwordPending() ? (
+              <LoaderCircle class="size-4 animate-spin" />
             ) : (
-              <Lock className="size-4" />
+              <Lock class="size-4" />
             )}
             {t("dashboard.settings.changePassword")}
           </Button>
@@ -362,26 +364,16 @@ export function DashboardSettingsPage({
   );
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field(props: { label: string; children: JSX.Element }) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium">{label}</span>
-      {children}
+    <label class="block space-y-2">
+      <span class="text-sm font-medium">{props.label}</span>
+      {props.children}
     </label>
   );
 }
 
-function PasswordInput({
-  value,
-  disabled,
-  onChange,
-}: {
+function PasswordInput(props: {
   value: string;
   disabled: boolean;
   onChange: (value: string) => void;
@@ -389,27 +381,28 @@ function PasswordInput({
   return (
     <Input
       type="password"
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-      minLength={6}
+      value={props.value}
+      disabled={props.disabled}
+      onInput={(event) => props.onChange(event.target.value)}
+      minlength={6}
     />
   );
 }
 
-function FormMessage({ message, error }: { message: string; error: string }) {
-  if (!message && !error) return null;
-
+function FormMessage(props: { message: string; error: string }) {
   return (
-    <div
-      className={
-        error
-          ? "flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          : "rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
-      }
-    >
-      {error ? <AlertCircle className="mt-0.5 size-4 shrink-0" /> : null}
-      <span>{error || message}</span>
-    </div>
+    <Show when={props.message || props.error}>
+      <div
+        role={props.error ? "alert" : "status"}
+        class={
+          props.error
+            ? "flex items-start gap-2 rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            : "rounded-md border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300"
+        }
+      >
+        {props.error ? <AlertCircle class="mt-0.5 size-4 shrink-0" /> : null}
+        <span>{props.error || props.message}</span>
+      </div>
+    </Show>
   );
 }

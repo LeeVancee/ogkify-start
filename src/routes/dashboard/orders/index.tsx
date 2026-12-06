@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { DashboardPageShell } from "@/components/dashboard/layout/page-shell";
 import { OrderList } from "@/components/dashboard/order/order-list";
@@ -18,12 +18,12 @@ export const Route = createFileRoute("/dashboard/orders/")({
 
 function RouteComponent() {
   const { t } = useI18n();
-  const { data: orders } = useSuspenseQuery(adminOrdersQueryOptions());
+  const ordersQuery = useQuery(() => adminOrdersQueryOptions());
 
   return (
     <DashboardPageShell title={t("dashboard.nav.orders")} hideHeader>
       <OrderList
-        orders={orders}
+        orders={ordersQuery.data}
         updateStatus={(orderId, status: OrderStatus) =>
           updateAdminOrderStatus({ data: { orderId, status } })
         }

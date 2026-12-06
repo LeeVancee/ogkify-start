@@ -1,17 +1,13 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { LoaderCircle, Lock, Mail } from "lucide-react";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { LoaderCircle, Lock, Mail } from "@lucide/solid";
+import { useQueryClient } from "@tanstack/solid-query";
+import { createFileRoute, Link, useRouter } from "@tanstack/solid-router";
+import { createSignal } from "solid-js";
+import { toast } from "solid-sonner";
 import { z } from "zod";
 
 import {
-  Form,
-  FormControl,
+  createValidatedForm,
   FormField,
-  FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
@@ -28,31 +24,26 @@ function fieldInputClass() {
 
 function RouteComponent() {
   const router = useRouter();
-  const { redirect: returnTo } = Route.useSearch();
+  const returnToRoute = Route.useSearch();
   const queryClient = useQueryClient();
   const { t } = useI18n();
-  const [error, setError] = useState("");
-  const [isPending, setIsPending] = useState(false);
+  const [error, setError] = createSignal("");
+  const [isPending, setIsPending] = createSignal(false);
 
-  const formSchema = z.object({
-    email: z
-      .string()
-      .min(1, { message: t("auth.login.emailRequired") })
-      .email({ message: t("auth.login.emailInvalid") }),
-    password: z.string().min(6, {
-      message: t("auth.login.passwordMin"),
-    }),
-  });
+  const formSchema = () =>
+    z.object({
+      email: z
+        .string()
+        .min(1, { message: t("auth.login.emailRequired") })
+        .email({ message: t("auth.login.emailInvalid") }),
+      password: z.string().min(6, {
+        message: t("auth.login.passwordMin"),
+      }),
+    });
 
-  type LoginFormValues = z.infer<typeof formSchema>;
+  type LoginFormValues = z.infer<ReturnType<typeof formSchema>>;
 
-  const form = useForm<LoginFormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      email: "",
-      password: "",
-    },
-  });
+  const form = createValidatedForm(() => formSchema());
 
   const handleSubmit = async (values: LoginFormValues) => {
     setError("");
@@ -72,7 +63,7 @@ function RouteComponent() {
           await queryClient.cancelQueries();
           queryClient.clear();
           await router.invalidate();
-          await router.navigate({ href: returnTo });
+          await router.navigate({ href: returnToRoute().redirect });
         },
         onError: (ctx) => {
           setIsPending(false);
@@ -88,108 +79,106 @@ function RouteComponent() {
 
   return (
     <div>
-      <div className="mb-7">
-        <h1 className="text-[2.1rem] font-semibold tracking-tight text-slate-950">
+      <div class="mb-7">
+        <h1 class="text-[2.1rem] font-semibold tracking-tight text-slate-950">
           {t("auth.login.title")}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">
+        <p class="mt-2 text-sm leading-6 text-slate-500">
           {t("auth.login.subtitle")}
         </p>
       </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
+      <form
+        novalidate
+        ref={form.setElement}
+        onInput={form.onInput}
+        onSubmit={form.submit(handleSubmit)}
+        class="space-y-5"
+      >
+        <FormField id="email" name="email" errors={form.errors()}>
+          {(field) => (
+            <div class="grid gap-2">
+              <FormLabel
+                for="email"
+                class="mb-2 block text-sm font-medium text-slate-800"
+              >
+                {t("auth.login.emailPlaceholder")}
+              </FormLabel>
+
+              <div class="relative">
+                <Mail class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  class={`${fieldInputClass()} pl-11`}
+                  disabled={isPending()}
+                  autocomplete="email"
+                  {...field}
+                />
+              </div>
+
+              <FormMessage class="mt-2 text-sm text-destructive" />
+            </div>
+          )}
+        </FormField>
+
+        <FormField id="password" name="password" errors={form.errors()}>
+          {(field) => (
+            <div class="grid gap-2">
+              <div class="mb-2 flex items-center justify-between gap-3">
                 <FormLabel
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-slate-800"
+                  for="password"
+                  class="block text-sm font-medium text-slate-800"
                 >
-                  {t("auth.login.emailPlaceholder")}
+                  {t("auth.login.passwordPlaceholder")}
                 </FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="email"
-                      type="email"
-                      placeholder="you@example.com"
-                      className={`${fieldInputClass()} pl-11`}
-                      disabled={isPending}
-                      autoComplete="email"
-                      {...field}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage className="mt-2 text-sm text-destructive" />
-              </FormItem>
-            )}
-          />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <FormLabel
-                    htmlFor="password"
-                    className="block text-sm font-medium text-slate-800"
-                  >
-                    {t("auth.login.passwordPlaceholder")}
-                  </FormLabel>
-                </div>
-                <FormControl>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="password"
-                      type="password"
-                      placeholder={t("auth.login.passwordPlaceholder")}
-                      className={`${fieldInputClass()} pl-11`}
-                      disabled={isPending}
-                      autoComplete="current-password"
-                      {...field}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage className="mt-2 text-sm text-destructive" />
-              </FormItem>
-            )}
-          />
+              <div class="relative">
+                <Lock class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="password"
+                  placeholder={t("auth.login.passwordPlaceholder")}
+                  class={`${fieldInputClass()} pl-11`}
+                  disabled={isPending()}
+                  autocomplete="current-password"
+                  {...field}
+                />
+              </div>
 
-          <button
-            type="submit"
-            disabled={isPending}
-            className="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d12] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            {isPending ? (
-              <>
-                <LoaderCircle className="h-4 w-4 animate-spin" />
-                {t("auth.login.submitting")}
-              </>
-            ) : (
-              <>{t("auth.login.submit")}</>
-            )}
-          </button>
-        </form>
-      </Form>
+              <FormMessage class="mt-2 text-sm text-destructive" />
+            </div>
+          )}
+        </FormField>
 
-      {error ? (
-        <p className="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
+        <button
+          type="submit"
+          disabled={isPending()}
+          class="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d12] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isPending() ? (
+            <>
+              <LoaderCircle class="h-4 w-4 animate-spin" />
+              {t("auth.login.submitting")}
+            </>
+          ) : (
+            <>{t("auth.login.submit")}</>
+          )}
+        </button>
+      </form>
+
+      {error() ? (
+        <p class="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error()}
         </p>
       ) : null}
 
-      <p className="mt-6 text-center text-sm text-slate-700">
+      <p class="mt-6 text-center text-sm text-slate-700">
         {t("auth.login.createAccountPrompt")}{" "}
         <Link
           to="/signup"
-          search={{ redirect: returnTo }}
-          className="font-medium text-slate-950 transition-colors hover:text-slate-500"
+          search={{ redirect: returnToRoute().redirect }}
+          class="font-medium text-slate-950 transition-colors hover:text-slate-500"
         >
           {t("auth.login.createAccountLink")}
         </Link>

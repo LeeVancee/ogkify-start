@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { DashboardSettingsPage } from "@/components/dashboard/settings/settings-page";
 import { PagePendingSpinner } from "@/components/ui/page-pending-spinner";
@@ -13,6 +13,6 @@ export const Route = createFileRoute("/dashboard/settings/")({
 });
 
 function RouteComponent() {
-  const { data: session } = useSuspenseQuery(adminSessionQueryOptions());
-  return <DashboardSettingsPage initialSession={session} />;
+  const sessionQuery = useQuery(() => adminSessionQueryOptions());
+  return <DashboardSettingsPage initialSession={sessionQuery.data} />;
 }

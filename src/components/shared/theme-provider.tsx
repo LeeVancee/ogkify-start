@@ -1,3 +1,4 @@
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+import type { JSX } from "@solidjs/web";
+export function ThemeProvider(props: { children: JSX.Element }) {
+  return <>{props.children}</>;
 }

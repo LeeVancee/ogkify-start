@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/solid-query";
 
 import { getUserCart } from "@/server/shop/cart";
 import {

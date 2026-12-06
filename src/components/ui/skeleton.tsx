@@ -1,11 +1,15 @@
+import type { JSX } from "@solidjs/web";
+import { omit } from "solid-js";
+
 import { cn } from "@/lib/utils";
 
-function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
+function Skeleton(props: JSX.IntrinsicElements["div"]) {
+  const rest = omit(props, "class");
   return (
     <div
       data-slot="skeleton"
-      className={cn("animate-pulse rounded-md bg-muted", className)}
-      {...props}
+      class={cn("animate-pulse rounded-md bg-muted", props.class)}
+      {...rest}
     />
   );
 }

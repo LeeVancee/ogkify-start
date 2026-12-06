@@ -1,168 +1,145 @@
-import { useRender } from "@base-ui/react/use-render";
-import * as React from "react";
-import {
-  Controller,
-  type ControllerProps,
-  type FieldPath,
-  type FieldValues,
-  FormProvider,
-  useFormContext,
-  useFormState,
-} from "react-hook-form";
+import type { JSX } from "@solidjs/web";
+import { createContext, createSignal, omit, useContext } from "solid-js";
+import type { ZodType } from "zod";
 
-import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-const Form = FormProvider;
-const defaultFormControl = <div />;
+type FieldErrors = Record<string, string | undefined>;
 
-type FormFieldContextValue<
-  TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
-> = {
-  name: TName;
-};
+export function createValidatedForm<T>(
+  schema: () => ZodType<T>,
+  initialValues: () => Record<string, string> = () => ({}),
+) {
+  const [errors, setErrors] = createSignal<FieldErrors>({});
+  const [dirty, setDirty] = createSignal(false);
+  const [savedValues, setSavedValues] = createSignal(initialValues);
+  let form: HTMLFormElement | undefined;
 
-const FormFieldContext = React.createContext<FormFieldContextValue>(
-  {} as FormFieldContextValue,
-);
-
-const FormField = <
-  TFieldValues extends FieldValues = FieldValues,
-  TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
->({
-  ...props
-}: ControllerProps<TFieldValues, TName>) => {
-  return (
-    <FormFieldContext.Provider value={{ name: props.name }}>
-      <Controller {...props} />
-    </FormFieldContext.Provider>
-  );
-};
-
-const useFormField = () => {
-  const fieldContext = React.use(FormFieldContext);
-  const itemContext = React.use(FormItemContext);
-  const { getFieldState } = useFormContext();
-  const formState = useFormState({ name: fieldContext.name });
-  const fieldState = getFieldState(fieldContext.name, formState);
-
-  if (!fieldContext) {
-    throw new Error("useFormField should be used within <FormField>");
+  function read(element: HTMLFormElement) {
+    return Object.fromEntries(new FormData(element));
   }
-
-  const { id } = itemContext;
 
   return {
-    id,
-    name: fieldContext.name,
-    formItemId: `${id}-form-item`,
-    formDescriptionId: `${id}-form-item-description`,
-    formMessageId: `${id}-form-item-message`,
-    ...fieldState,
-  };
-};
-
-type FormItemContextValue = {
-  id: string;
-};
-
-const FormItemContext = React.createContext<FormItemContextValue>(
-  {} as FormItemContextValue,
-);
-
-function FormItem({ className, ...props }: React.ComponentProps<"div">) {
-  const id = React.useId();
-
-  return (
-    <FormItemContext.Provider value={{ id }}>
-      <div
-        data-slot="form-item"
-        className={cn("grid gap-2", className)}
-        {...props}
-      />
-    </FormItemContext.Provider>
-  );
-}
-
-function FormLabel({
-  className,
-  ...props
-}: React.ComponentProps<typeof Label>) {
-  const { error, formItemId } = useFormField();
-
-  return (
-    <Label
-      data-slot="form-label"
-      data-error={!!error}
-      className={cn("data-[error=true]:text-destructive", className)}
-      htmlFor={formItemId}
-      {...props}
-    />
-  );
-}
-
-function FormControl({
-  children = defaultFormControl,
-}: {
-  children?: useRender.RenderProp;
-}) {
-  const { error, formItemId, formDescriptionId, formMessageId } =
-    useFormField();
-
-  return useRender({
-    render: children,
-    props: {
-      "data-slot": "form-control",
-      id: formItemId,
-      "aria-describedby": !error
-        ? `${formDescriptionId}`
-        : `${formDescriptionId} ${formMessageId}`,
-      "aria-invalid": !!error,
+    errors,
+    dirty,
+    setElement(element: HTMLFormElement) {
+      form = element;
     },
-  });
+    onInput(event: InputEvent & { currentTarget: HTMLFormElement }) {
+      const values = read(event.currentTarget);
+      const baseline = savedValues();
+      setDirty(
+        Object.entries(values).some(
+          ([key, value]) => value !== (baseline[key] ?? ""),
+        ),
+      );
+      const target = event.target;
+      if (target instanceof HTMLInputElement && errors()[target.name]) {
+        setErrors((current) => ({ ...current, [target.name]: undefined }));
+      }
+    },
+    submit(onValid: (values: T) => unknown) {
+      return (event: SubmitEvent & { currentTarget: HTMLFormElement }) => {
+        event.preventDefault();
+        const result = schema().safeParse(read(event.currentTarget));
+        if (!result.success) {
+          const next: FieldErrors = {};
+          for (const issue of result.error.issues) {
+            next[String(issue.path[0])] ??= issue.message;
+          }
+          setErrors(next);
+          const name = Object.keys(next)[0];
+          if (name) {
+            const field = event.currentTarget.elements.namedItem(name);
+            if (field instanceof HTMLElement) field.focus();
+          }
+          return;
+        }
+        setErrors({});
+        return onValid(result.data);
+      };
+    },
+    markClean(values: Record<string, string>) {
+      setSavedValues(values);
+      setDirty(false);
+    },
+    reset() {
+      form?.reset();
+      setErrors({});
+      setDirty(false);
+    },
+  };
 }
 
-function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
-  const { formDescriptionId } = useFormField();
+type Field = {
+  id: string;
+  name: string;
+  "aria-invalid": "true" | "false";
+  "aria-describedby": string;
+};
 
+const FieldContext = createContext<{
+  id: string;
+  error: () => string | undefined;
+} | null>(null);
+
+export function FormField(props: {
+  id: string;
+  name: string;
+  errors: FieldErrors;
+  children: (field: Field) => JSX.Element;
+}) {
+  const error = () => props.errors[props.name];
   return (
-    <p
-      data-slot="form-description"
-      id={formDescriptionId}
-      className={cn("text-muted-foreground text-sm", className)}
-      {...props}
+    <FieldContext value={{ id: props.id, error }}>
+      {props.children({
+        id: props.id,
+        name: props.name,
+        get "aria-invalid"() {
+          return error() ? "true" : "false";
+        },
+        get "aria-describedby"() {
+          return error()
+            ? `${props.id}-description ${props.id}-error`
+            : `${props.id}-description`;
+        },
+      })}
+    </FieldContext>
+  );
+}
+
+export function FormLabel(props: JSX.IntrinsicElements["label"]) {
+  const field = useContext(FieldContext);
+  return (
+    <label
+      {...omit(props, "class", "for")}
+      for={props.for ?? field?.id}
+      class={cn("text-sm font-medium", props.class)}
     />
   );
 }
 
-function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
-  const { error, formMessageId } = useFormField();
-  const body = error ? String(error.message) : props.children;
-
-  if (!body) {
-    return <></>;
-  }
-
+export function FormDescription(props: JSX.IntrinsicElements["p"]) {
+  const field = useContext(FieldContext);
   return (
     <p
-      data-slot="form-message"
-      id={formMessageId}
-      className={cn("text-destructive text-sm", className)}
-      {...props}
+      {...omit(props, "class")}
+      id={field ? `${field.id}-description` : undefined}
+      class={cn("text-sm text-muted-foreground", props.class)}
+    />
+  );
+}
+
+export function FormMessage(props: JSX.IntrinsicElements["p"]) {
+  const field = useContext(FieldContext);
+  return (
+    <p
+      {...omit(props, "class")}
+      hidden={!field?.error()}
+      id={field ? `${field.id}-error` : undefined}
+      class={cn("text-sm text-destructive", props.class)}
     >
-      {body}
+      {field?.error()}
     </p>
   );
 }
-
-export {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-  useFormField,
-};

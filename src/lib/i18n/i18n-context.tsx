@@ -1,80 +1,76 @@
-import i18next from "i18next";
-import type { TFunction } from "i18next";
-import {
-  I18nextProvider,
-  initReactI18next,
-  useTranslation,
-} from "react-i18next";
+import type { JSX } from "@solidjs/web";
+import { createContext, createSignal, useContext } from "solid-js";
 
 import { persistLocale } from "./client";
-import { defaultLocale, isSupportedLocale } from "./config";
-import type { Locale } from "./config";
+import { defaultLocale, type Locale } from "./config";
 import { messages } from "./messages";
 
 type TranslationValues = Record<string, string | number>;
 
-interface I18nProviderProps {
-  initialLocale?: Locale;
-  children: React.ReactNode;
+interface I18n {
+  locale: () => Locale;
+  setLocale: (locale: Locale) => void;
+  t: (key: string, values?: TranslationValues) => string;
 }
 
-export function I18nProvider({
-  initialLocale = defaultLocale,
-  children,
-}: I18nProviderProps) {
-  const locale = isSupportedLocale(initialLocale)
-    ? initialLocale
-    : defaultLocale;
+const I18nContext = createContext<I18n>();
 
-  const i18n = (() => {
-    const instance = i18next.createInstance();
+export function I18nProvider(props: {
+  initialLocale?: Locale;
+  children: JSX.Element;
+}) {
+  const [locale, setLocale] = createSignal(
+    () => props.initialLocale ?? defaultLocale,
+  );
 
-    instance.use(initReactI18next).init({
-      fallbackLng: defaultLocale,
-      initAsync: false,
-      interpolation: {
-        escapeValue: false,
-      },
-      lng: locale,
-      resources: {
-        en: { translation: messages.en },
-        "zh-TW": { translation: messages["zh-TW"] },
-        "zh-CN": { translation: messages["zh-CN"] },
-      },
-    });
+  const translate: I18n["t"] = (key, values = {}) => {
+    const count = values.count;
+    const language = locale();
+    const suffix =
+      typeof count === "number"
+        ? new Intl.PluralRules(language).select(count)
+        : undefined;
+    const lookup = (language: Locale, path: string): string | undefined => {
+      let value: unknown = messages[language];
+      for (const segment of path.split(".")) {
+        if (
+          !value ||
+          typeof value !== "object" ||
+          !Object.hasOwn(value, segment)
+        ) {
+          return undefined;
+        }
+        value = (value as Record<string, unknown>)[segment];
+      }
+      return typeof value === "string" ? value : undefined;
+    };
+    const localized = (language: Locale) =>
+      (suffix ? lookup(language, `${key}_${suffix}`) : undefined) ??
+      lookup(language, key);
+    return (localized(language) ?? localized(defaultLocale) ?? key).replace(
+      /{{\s*([\w]+)\s*}}/g,
+      (match, name: string) => String(values[name] ?? match),
+    );
+  };
 
-    return instance;
-  })();
-
-  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+  return (
+    <I18nContext
+      value={{
+        locale,
+        setLocale(nextLocale) {
+          persistLocale(nextLocale);
+          setLocale(nextLocale);
+        },
+        t: translate,
+      }}
+    >
+      {props.children}
+    </I18nContext>
+  );
 }
 
 export function useI18n() {
-  const { i18n, t: translate } = useTranslation();
-  const locale = isSupportedLocale(i18n.language)
-    ? i18n.language
-    : defaultLocale;
-
-  const setLocale = (nextLocale: Locale) => {
-    persistLocale(nextLocale);
-    i18n.changeLanguage(nextLocale);
-  };
-
-  const t = (key: string, values: TranslationValues = {}) =>
-    normalizeTranslation(translate, key, values);
-
-  return {
-    locale,
-    setLocale,
-    t,
-  };
-}
-
-function normalizeTranslation(
-  translate: TFunction,
-  key: string,
-  values: TranslationValues,
-): string {
-  const result = translate(key, values);
-  return typeof result === "string" ? result : key;
+  const context = useContext(I18nContext);
+  if (!context) throw new Error("I18nProvider is required");
+  return context;
 }

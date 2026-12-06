@@ -4,14 +4,14 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-This is **ogkify**, a full-stack e-commerce application built with TanStack Start (React full-stack framework). It's an online store with admin dashboard for managing products, categories, colors, sizes, and orders.
+This is **ogkify**, a full-stack e-commerce application built with the Solid adapter for TanStack Start. It's an online store with admin dashboard for managing products, categories, colors, sizes, and orders.
 
 ## Key Technologies
 
-- **Framework**: TanStack Start with TanStack Router
+- **Framework**: Solid 2, TanStack Start and TanStack Router
 - **Database**: PostgreSQL with Drizzle ORM
 - **Authentication**: Better Auth
-- **Styling**: Tailwind CSS v4 + shadcn/ui components
+- **Styling**: Tailwind CSS v4 and UI SDK components for Solid
 - **Payment**: Stripe integration
 - **File Upload**: Cloudinary
 - **State Management**: TanStack Query
@@ -66,7 +66,7 @@ Located in `src/db/schema.ts` with comprehensive e-commerce entities:
 
 ### Component Organization
 
-- `src/components/ui/` - shadcn/ui base components
+- `src/components/ui/` - Solid UI components
 - `src/components/auth/` - Authentication components
 - `src/components/dashboard/` - Admin dashboard components
 - `src/components/shop/` - Customer-facing components
@@ -84,13 +84,13 @@ Server-side logic in `src/server/` organized by feature:
 
 ### Data Fetching
 
-Use TanStack Query for client-side state management:
+Use TanStack Solid Query for client-side state management:
 
 ```tsx
-const { data, isLoading } = useQuery({
+const productsQuery = useQuery(() => ({
   queryKey: ["products"],
   queryFn: fetchProducts,
-});
+}));
 ```
 
 ### Authentication
@@ -103,13 +103,13 @@ Use Drizzle ORM with type-safe queries. Schema relationships are fully defined i
 
 ### Form Handling
 
-Uses React Hook Form with Zod validation. See existing forms in dashboard components for patterns.
+Uses native form events, Solid signals and Zod validation. See the account forms and dashboard components for patterns.
 
 ### Styling
 
 - Tailwind CSS v4 with CSS variables for theming
 - Use `cn()` utility from `src/lib/utils.ts` for conditional classes
-- shadcn/ui components provide base UI elements
+- UI SDK provides accessible primitives for dialogs, menus and related controls
 
 ## Important Notes
 

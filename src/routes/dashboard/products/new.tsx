@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { ProductForm } from "@/components/dashboard/product/product-form";
 import { PagePendingSpinner } from "@/components/ui/page-pending-spinner";
@@ -16,14 +16,14 @@ export const Route = createFileRoute("/dashboard/products/new")({
 
 function RouteComponent() {
   const { t } = useI18n();
-  const { data } = useSuspenseQuery(adminProductFormDataQueryOptions());
+  const dataQuery = useQuery(() => adminProductFormDataQueryOptions());
 
   return (
     <ProductForm
       title={t("dashboard.forms.newProduct")}
-      categories={data.categories}
-      colors={data.colors}
-      sizes={data.sizes}
+      categories={dataQuery.data.categories}
+      colors={dataQuery.data.colors}
+      sizes={dataQuery.data.sizes}
       save={(values) => saveAdminProduct({ data: { values } })}
     />
   );

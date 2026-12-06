@@ -1,52 +1,52 @@
-import { Languages } from "lucide-react";
+import { Languages } from "@lucide/solid";
+import { SelectTrigger } from "@ui-sdk/solid/select";
+import { For } from "solid-js";
 
-import { Button } from "@/components/ui/button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/components/ui/select";
 import { localeLabels, supportedLocales, useI18n } from "@/lib/i18n";
 
-export function LanguageSwitcher({
-  dashboard = false,
-  shop = false,
-}: {
+export function LanguageSwitcher(props: {
   dashboard?: boolean;
   shop?: boolean;
 }) {
   const { locale, setLocale, t } = useI18n();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-lg"
-            aria-label={t("common.language.label")}
-            title={t("common.language.label")}
+    <Select
+      value={locale()}
+      onValueChange={(value) => {
+        if (value) setLocale(value);
+      }}
+    >
+      <SelectTrigger
+        aria-label={t("common.language.label")}
+        title={t("common.language.label")}
+        render={(triggerProps) => (
+          <button
+            {...triggerProps}
+            class="flex size-9 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Languages className="h-5 w-5" />
-          </Button>
-        }
+            <Languages class="size-5" aria-hidden="true" />
+            <SelectValue class="sr-only">{localeLabels[locale()]}</SelectValue>
+          </button>
+        )}
       />
-      <DropdownMenuContent
+      <SelectContent
         align="end"
-        className={`${dashboard ? "dashboard-theme " : shop ? "shop-theme " : ""}w-40`}
+        alignItemWithTrigger={false}
+        class={`${props.dashboard ? "dashboard-theme " : props.shop ? "shop-theme " : ""}w-40`}
       >
-        {supportedLocales.map((supportedLocale) => (
-          <DropdownMenuItem
-            key={supportedLocale}
-            onClick={() => setLocale(supportedLocale)}
-            className={supportedLocale === locale ? "font-medium" : undefined}
-          >
-            {localeLabels[supportedLocale]}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+        <For each={supportedLocales}>
+          {(option) => (
+            <SelectItem value={option}>{localeLabels[option]}</SelectItem>
+          )}
+        </For>
+      </SelectContent>
+    </Select>
   );
 }

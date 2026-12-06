@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute, Outlet } from "@tanstack/solid-router";
 
 import { ProductFilters } from "@/components/shop/product/product-filters";
 import { shopCategoriesQueryOptions } from "@/lib/shop/query-options";
@@ -11,16 +11,16 @@ export const Route = createFileRoute("/(shop)/products")({
 });
 
 function RouteComponent() {
-  const { data: categories } = useSuspenseQuery(shopCategoriesQueryOptions());
+  const categoriesQuery = useQuery(() => shopCategoriesQueryOptions());
 
   return (
-    <div className="shop-shell py-12 sm:py-16">
-      <div className="flex gap-10 lg:gap-14">
-        <aside className="hidden w-48 shrink-0 self-start sm:sticky sm:top-28 sm:block lg:w-56">
-          <ProductFilters categories={categories} />
+    <div class="shop-shell py-12 sm:py-16">
+      <div class="flex gap-10 lg:gap-14">
+        <aside class="hidden w-48 shrink-0 self-start sm:sticky sm:top-28 sm:block lg:w-56">
+          <ProductFilters categories={categoriesQuery.data} />
         </aside>
 
-        <div className="min-w-0 flex-1">
+        <div class="min-w-0 flex-1">
           <Outlet />
         </div>
       </div>

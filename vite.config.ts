@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
-import { tanstackStart } from '@tanstack/react-start/plugin/vite'
-import react from '@vitejs/plugin-react'
+import { tanstackStart } from '@tanstack/solid-start/plugin/vite'
+import solid from '@solidjs/vite-plugin'
 import { defineConfig } from 'vite'
 import { nitro } from "nitro/vite";
 
@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     tanstackStart(),
-    react({ compiler: true }),
+    solid({ ssr: true }),
     tailwindcss(),
     mode !== 'development' && nitro(),
   ].filter(Boolean),

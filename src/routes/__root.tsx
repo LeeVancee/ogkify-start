@@ -1,10 +1,11 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { JSX } from "@solidjs/web";
+import type { QueryClient } from "@tanstack/solid-query";
 import {
   createRootRouteWithContext,
   HeadContent,
   Outlet,
   Scripts,
-} from "@tanstack/react-router";
+} from "@tanstack/solid-router";
 
 import { NotFound } from "@/components/NotFound";
 import { ThemeProvider } from "@/components/shared/theme-provider";
@@ -45,7 +46,6 @@ export const Route = createRootRouteWithContext<{
       {
         rel: "stylesheet",
         href: appCss,
-        //  suppressHydrationWarning: true,
       },
 
       { rel: "icon", type: "image/svg+xml", href: "/tanstack-favicon.svg" },
@@ -57,11 +57,11 @@ export const Route = createRootRouteWithContext<{
 });
 
 function RootComponent() {
-  const { locale } = Route.useRouteContext();
+  const localeRoute = Route.useRouteContext();
 
   return (
-    <RootDocument locale={locale}>
-      <I18nProvider initialLocale={locale}>
+    <RootDocument locale={localeRoute().locale}>
+      <I18nProvider initialLocale={localeRoute().locale}>
         <ThemeProvider>
           <Outlet />
           <Toaster />
@@ -71,20 +71,14 @@ function RootComponent() {
   );
 }
 
-function RootDocument({
-  children,
-  locale,
-}: {
-  children: React.ReactNode;
-  locale: Locale;
-}) {
+function RootDocument(props: { children: JSX.Element; locale: Locale }) {
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={props.locale}>
       <head>
         <HeadContent />
       </head>
       <body>
-        {children}
+        {props.children}
         <Scripts />
       </body>
     </html>

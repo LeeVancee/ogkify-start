@@ -1,6 +1,6 @@
-import { Loader2, Trash2 } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Loader2, Trash2 } from "@lucide/solid";
+import { createSignal } from "solid-js";
+import { toast } from "solid-sonner";
 
 import {
   AlertDialog,
@@ -22,18 +22,14 @@ interface DeleteOrderButtonProps {
   onDeleted?: () => void;
 }
 
-export function DeleteOrderButton({
-  orderId,
-  orderNumber,
-  onDeleted,
-}: DeleteOrderButtonProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+export function DeleteOrderButton(props: DeleteOrderButtonProps) {
+  const [isLoading, setIsLoading] = createSignal(false);
+  const [isOpen, setIsOpen] = createSignal(false);
 
   async function handleDelete() {
     setIsLoading(true);
 
-    const result = await deleteUnpaidOrder({ data: orderId }).catch(
+    const result = await deleteUnpaidOrder({ data: props.orderId }).catch(
       (error: unknown) => ({
         success: false as const,
         error:
@@ -44,7 +40,7 @@ export function DeleteOrderButton({
     if (result.success) {
       toast.success("Order deleted successfully");
       setIsOpen(false);
-      onDeleted?.();
+      props.onDeleted?.();
     } else {
       toast.error(result.error || "Failed to delete order");
     }
@@ -52,23 +48,23 @@ export function DeleteOrderButton({
   }
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+    <AlertDialog open={isOpen()} onOpenChange={setIsOpen}>
       <AlertDialogTrigger
-        render={
-          <Button variant="destructive" size="sm">
-            <Trash2 className="mr-2 h-4 w-4" />
+        render={(triggerProps) => (
+          <Button {...triggerProps} variant="destructive" size="sm">
+            <Trash2 class="mr-2 h-4 w-4" />
             Cancel Order
           </Button>
-        }
+        )}
       />
 
-      <AlertDialogContent className="shop-theme">
+      <AlertDialogContent class="shop-theme">
         <AlertDialogHeader>
           <AlertDialogTitle>
             Are you sure you want to cancel this order?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            This will permanently delete order #{orderNumber}. This action
+            This will permanently delete order #{props.orderNumber}. This action
             cannot be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -79,12 +75,12 @@ export function DeleteOrderButton({
               e.preventDefault();
               handleDelete();
             }}
-            disabled={isLoading}
-            className="bg-destructive "
+            disabled={isLoading()}
+            class="bg-destructive "
           >
-            {isLoading ? (
+            {isLoading() ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 class="mr-2 h-4 w-4 animate-spin" />
                 Deleting...
               </>
             ) : (

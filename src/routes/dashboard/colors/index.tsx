@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { DashboardPageShell } from "@/components/dashboard/layout/page-shell";
 import { ResourceList } from "@/components/dashboard/resource/resource-list";
@@ -17,13 +17,13 @@ export const Route = createFileRoute("/dashboard/colors/")({
 
 function RouteComponent() {
   const { t } = useI18n();
-  const { data: colors } = useSuspenseQuery(adminColorsQueryOptions());
+  const colorsQuery = useQuery(() => adminColorsQueryOptions());
 
   return (
     <DashboardPageShell title={t("dashboard.nav.colors")} hideHeader>
       <ResourceList
         title={t("dashboard.nav.colors")}
-        items={colors}
+        items={colorsQuery.data}
         newHref="/dashboard/colors/new"
         editHref="/dashboard/colors/$id"
         accent="color"

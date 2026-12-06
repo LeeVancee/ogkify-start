@@ -203,6 +203,7 @@ const DashboardSizesNewRoute = DashboardSizesNewRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof shopIndexRoute
   '/dashboard': typeof DashboardRouteRouteWithChildren
   '/products': typeof shopProductsRouteRouteWithChildren
   '/login': typeof authLoginRoute
@@ -211,7 +212,6 @@ export interface FileRoutesByFullPath {
   '/myorders': typeof shopMyordersRoute
   '/profile': typeof shopProfileRoute
   '/search': typeof shopSearchRoute
-  '/': typeof shopIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/checkout/success': typeof shopCheckoutSuccessRoute
   '/product/$id': typeof shopProductIdRoute
@@ -235,13 +235,13 @@ export interface FileRoutesByFullPath {
   '/dashboard/sizes/': typeof DashboardSizesIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof shopIndexRoute
   '/login': typeof authLoginRoute
   '/signup': typeof authSignupRoute
   '/cart': typeof shopCartRoute
   '/myorders': typeof shopMyordersRoute
   '/profile': typeof shopProfileRoute
   '/search': typeof shopSearchRoute
-  '/': typeof shopIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/checkout/success': typeof shopCheckoutSuccessRoute
   '/product/$id': typeof shopProductIdRoute
@@ -302,6 +302,7 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/'
     | '/dashboard'
     | '/products'
     | '/login'
@@ -310,7 +311,6 @@ export interface FileRouteTypes {
     | '/myorders'
     | '/profile'
     | '/search'
-    | '/'
     | '/dashboard/'
     | '/checkout/success'
     | '/product/$id'
@@ -334,13 +334,13 @@ export interface FileRouteTypes {
     | '/dashboard/sizes/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/login'
     | '/signup'
     | '/cart'
     | '/myorders'
     | '/profile'
     | '/search'
-    | '/'
     | '/dashboard'
     | '/checkout/success'
     | '/product/$id'
@@ -406,19 +406,19 @@ export interface RootRouteChildren {
   ApiWebhooksStripeRoute: typeof ApiWebhooksStripeRoute
 }
 
-declare module '@tanstack/react-router' {
+declare module '@tanstack/solid-router' {
   interface FileRoutesByPath {
     '/(auth)': {
       id: '/(auth)'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof authRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(shop)': {
       id: '/(shop)'
       path: ''
-      fullPath: ''
+      fullPath: '/'
       preLoaderRoute: typeof shopRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
@@ -740,8 +740,8 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
+import type { createStart } from '@tanstack/solid-start'
+declare module '@tanstack/solid-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>

@@ -6,7 +6,7 @@ import {
   Ruler,
   Settings,
   ShoppingCart,
-} from "lucide-react";
+} from "@lucide/solid";
 
 export const dashboardNav = [
   {

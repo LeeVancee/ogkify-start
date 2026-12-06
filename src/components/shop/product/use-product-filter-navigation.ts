@@ -1,12 +1,10 @@
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { useTransition } from "react";
+import { useNavigate, useSearch } from "@tanstack/solid-router";
 
-import { createQueryParams, type SearchParams } from "./filter-types";
+import { createQueryParams } from "./filter-types";
 
 export function useProductFilterNavigation() {
   const navigate = useNavigate();
-  const search = useSearch({ strict: false }) as SearchParams;
-  const [, startTransition] = useTransition();
+  const search = useSearch({ strict: false });
 
   const updateSearch = (
     params: Record<
@@ -14,22 +12,18 @@ export function useProductFilterNavigation() {
       string | number | Array<string> | boolean | null | undefined
     >,
   ) => {
-    startTransition(() => {
-      navigate({
-        to: "/products",
-        search: createQueryParams(search, params),
-        replace: true,
-      });
+    void navigate({
+      to: "/products",
+      search: createQueryParams(search(), params),
+      replace: true,
     });
   };
 
   const resetSearch = () => {
-    startTransition(() => {
-      navigate({
-        to: "/products",
-        search: {},
-        replace: true,
-      });
+    void navigate({
+      to: "/products",
+      search: {},
+      replace: true,
     });
   };
 

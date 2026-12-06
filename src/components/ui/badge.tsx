@@ -1,6 +1,6 @@
-import { mergeProps } from "@base-ui/react/merge-props";
-import { useRender } from "@base-ui/react/use-render";
+import type { JSX } from "@solidjs/web";
 import { cva, type VariantProps } from "class-variance-authority";
+import { omit } from "solid-js";
 
 import { cn } from "@/lib/utils";
 
@@ -27,26 +27,15 @@ const badgeVariants = cva(
   },
 );
 
-function Badge({
-  className,
-  variant = "default",
-  render,
-  ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
-  return useRender({
-    defaultTagName: "span",
-    props: mergeProps<"span">(
-      {
-        className: cn(badgeVariants({ variant }), className),
-      },
-      props,
-    ),
-    render,
-    state: {
-      slot: "badge",
-      variant,
-    },
-  });
+export function Badge(
+  props: JSX.IntrinsicElements["span"] & VariantProps<typeof badgeVariants>,
+) {
+  return (
+    <span
+      {...omit(props, "class", "variant")}
+      data-slot="badge"
+      data-variant={props.variant ?? "default"}
+      class={cn(badgeVariants({ variant: props.variant }), props.class)}
+    />
+  );
 }
-
-export { Badge };

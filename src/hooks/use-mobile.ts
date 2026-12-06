@@ -1,15 +1,13 @@
-import * as React from "react";
-
-const MOBILE_BREAKPOINT = 768;
+import { createSignal, onSettled } from "solid-js";
 
 export function useIsMobile() {
-  return React.useSyncExternalStore(
-    (onChange) => {
-      const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-      mql.addEventListener("change", onChange);
-      return () => mql.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`).matches,
-    () => false,
-  );
+  const [isMobile, setIsMobile] = createSignal(false);
+  onSettled(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  });
+  return isMobile;
 }

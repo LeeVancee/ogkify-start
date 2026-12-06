@@ -1,9 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/solid-query";
 
 import { sessionQueryOptions } from "@/lib/auth-query";
 
 export function useSessionQuery() {
-  const { data: session, isPending } = useQuery(sessionQueryOptions());
+  const query = useQuery(() => sessionQueryOptions());
 
-  return { session, isPending };
+  return {
+    get session() {
+      return query.isPending || query.isError ? null : query.data;
+    },
+    refetch: query.refetch,
+  };
 }

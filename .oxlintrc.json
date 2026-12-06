@@ -1,14 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "import"],
+  "plugins": [
+    "typescript",
+    "import"
+  ],
   "env": {
     "browser": true
   },
   "categories": {
     "correctness": "error"
-  },
-  "rules": {
-    "react/no-array-index-key": "off"
   },
   "ignorePatterns": [
     "node_modules",

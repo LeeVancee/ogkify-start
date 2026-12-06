@@ -1,20 +1,16 @@
-export function SignalRow({
-  label,
-  value,
-  helper,
-}: {
+export function SignalRow(props: {
   label: string;
   value: string;
   helper: string;
 }) {
   return (
-    <div className="rounded-xl border border-border/70 bg-card p-4">
-      <div className="flex items-start justify-between gap-3">
+    <div class="rounded-xl border border-border/70 bg-card p-4">
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <div className="text-sm font-medium">{label}</div>
-          <div className="mt-1 text-xs text-muted-foreground">{helper}</div>
+          <div class="text-sm font-medium">{props.label}</div>
+          <div class="mt-1 text-xs text-muted-foreground">{props.helper}</div>
         </div>
-        <div className="text-sm font-semibold">{value}</div>
+        <div class="text-sm font-semibold">{props.value}</div>
       </div>
     </div>
   );

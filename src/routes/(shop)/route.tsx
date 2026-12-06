@@ -1,4 +1,4 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet } from "@tanstack/solid-router";
 
 import Footer from "@/components/shop/home/footer";
 import Header from "@/components/shop/home/header";
@@ -17,15 +17,15 @@ export const Route = createFileRoute("/(shop)")({
 
 function RouteComponent() {
   return (
-    <div className="shop-theme flex min-h-screen flex-col">
+    <div class="shop-theme flex min-h-screen flex-col">
       <a
         href="#store-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-4"
+        class="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-background focus:p-4"
       >
         跳至主要內容
       </a>
       <Header />
-      <main id="store-content" className="flex-1">
+      <main id="store-content" class="flex-1">
         <Outlet />
       </main>
       <Footer />

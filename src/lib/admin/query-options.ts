@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/solid-query";
 
 import { listAdminOrders } from "@/server/admin/orders";
 import { getDashboardOverview } from "@/server/admin/overview";

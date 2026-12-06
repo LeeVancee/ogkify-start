@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { DashboardPageShell } from "@/components/dashboard/layout/page-shell";
 import { ProductList } from "@/components/dashboard/product/product-list";
@@ -17,12 +17,12 @@ export const Route = createFileRoute("/dashboard/products/")({
 
 function RouteComponent() {
   const { t } = useI18n();
-  const { data: products } = useSuspenseQuery(adminProductsQueryOptions());
+  const productsQuery = useQuery(() => adminProductsQueryOptions());
 
   return (
     <DashboardPageShell title={t("dashboard.nav.products")}>
       <ProductList
-        products={products}
+        products={productsQuery.data}
         deleteProduct={(id) => deleteAdminProduct({ data: id })}
       />
     </DashboardPageShell>

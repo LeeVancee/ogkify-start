@@ -1,43 +1,106 @@
-import {
-  AddressElement,
-  LinkAuthenticationElement,
-  PaymentElement,
-  useElements,
-  useStripe,
-} from "@stripe/react-stripe-js";
-import { ArrowRight, Loader2, LockKeyhole } from "lucide-react";
-import type React from "react";
-import { useRef, useState } from "react";
-import { toast } from "sonner";
+import { ArrowRight, Loader2, LockKeyhole } from "@lucide/solid";
+import type {
+  Stripe,
+  StripeElements,
+  StripeElementsOptionsClientSecret,
+} from "@stripe/stripe-js";
+import { createEffect, createSignal } from "solid-js";
+import { toast } from "solid-sonner";
 
 import { CheckoutSection } from "@/components/shop/checkout/checkout-section";
 import { useI18n } from "@/lib/i18n";
 import { formatPrice } from "@/lib/utils";
 import { updateCheckoutOrderDetails } from "@/server/shop/orders";
 
-export function CheckoutPaymentForm({
-  orderId,
-  customerEmail,
-  totalAmount,
-}: {
+export function CheckoutPaymentForm(props: {
+  stripe: PromiseLike<Stripe | null>;
+  options: StripeElementsOptionsClientSecret;
   orderId: string;
   customerEmail: string;
   totalAmount: number;
 }) {
-  const stripe = useStripe();
-  const elements = useElements();
   const { t } = useI18n();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const emailRef = useRef(customerEmail);
+  const [isSubmitting, setIsSubmitting] = createSignal(false);
+  const [ready, setReady] = createSignal<{
+    stripe: Stripe;
+    elements: StripeElements;
+  }>();
+  let email = props.customerEmail;
+  let contactHost!: HTMLDivElement;
+  let addressHost!: HTMLDivElement;
+  let paymentHost!: HTMLDivElement;
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  createEffect(
+    () => ({
+      stripe: props.stripe,
+      options: props.options,
+      email: props.customerEmail,
+    }),
+    ({ stripe, options, email: initialEmail }) => {
+      let disposed = false;
+      let destroy: (() => void) | undefined;
+      setReady(undefined);
+      email = initialEmail;
+
+      void Promise.resolve(stripe)
+        .then((client) => {
+          if (!client || disposed) return;
+          const elements = client.elements(options);
+          const contact = elements.create("linkAuthentication", {
+            defaultValues: { email: initialEmail },
+          });
+          const address = elements.create("address", {
+            mode: "shipping",
+            allowedCountries: ["CN", "US", "CA", "JP", "SG", "HK", "TW", "MO"],
+            autocomplete: { mode: "automatic" },
+            display: { name: "full" },
+            defaultValues: { address: { country: "US" } },
+            fields: { phone: "always" },
+            validation: { phone: { required: "always" } },
+          });
+          const payment = elements.create("payment", {
+            defaultValues: { billingDetails: { email: initialEmail } },
+            layout: { type: "tabs", defaultCollapsed: false },
+          });
+          destroy = () => {
+            contact.destroy();
+            address.destroy();
+            payment.destroy();
+          };
+          contact.on("change", (event) => {
+            email = event.value.email;
+          });
+          payment.on("ready", () => setReady({ stripe: client, elements }));
+          payment.on("loaderror", (event) => {
+            toast.error(
+              event.error.message ??
+                t("shop.checkoutPage.paymentProcessFailed"),
+            );
+          });
+          contact.mount(contactHost);
+          address.mount(addressHost);
+          payment.mount(paymentHost);
+        })
+        .catch(() => {
+          if (!disposed)
+            toast.error(t("shop.checkoutPage.paymentProcessFailed"));
+        });
+
+      return () => {
+        disposed = true;
+        destroy?.();
+      };
+    },
+  );
+
+  function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
 
-    if (!stripe || !elements) {
-      return;
-    }
+    const payment = ready();
+    if (!payment) return;
+    const { stripe, elements } = payment;
 
-    const addressElement = elements.getElement(AddressElement);
+    const addressElement = elements.getElement("address");
 
     if (!addressElement) {
       toast.error(t("shop.checkoutPage.shippingAddressNotReady"));
@@ -56,7 +119,7 @@ export function CheckoutPaymentForm({
 
       const saveResult = await updateCheckoutOrderDetails({
         data: {
-          orderId,
+          orderId: props.orderId,
           shippingAddress: formatAddress(addressResult.value),
           phone: addressResult.value.phone || undefined,
         },
@@ -71,10 +134,10 @@ export function CheckoutPaymentForm({
       const confirmResult = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/checkout/success?order_id=${orderId}`,
+          return_url: `${window.location.origin}/checkout/success?order_id=${props.orderId}`,
           payment_method_data: {
             billing_details: {
-              email: emailRef.current || undefined,
+              email: email || undefined,
               name: addressResult.value.name || undefined,
               phone: addressResult.value.phone || undefined,
               address: {
@@ -121,83 +184,50 @@ export function CheckoutPaymentForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-7">
+    <form onSubmit={handleSubmit} class="space-y-7">
       <CheckoutSection step="01" title={t("shop.checkoutPage.contact")}>
-        <LinkAuthenticationElement
-          options={{
-            defaultValues: {
-              email: customerEmail,
-            },
-          }}
-          onChange={(event) => {
-            emailRef.current = event.value.email;
+        <div
+          ref={(element) => {
+            contactHost = element;
           }}
         />
       </CheckoutSection>
 
       <CheckoutSection step="02" title={t("shop.checkoutPage.shippingAddress")}>
-        <AddressElement
-          options={{
-            mode: "shipping",
-            allowedCountries: ["CN", "US", "CA", "JP", "SG", "HK", "TW", "MO"],
-            autocomplete: {
-              mode: "automatic",
-            },
-            display: {
-              name: "full",
-            },
-            defaultValues: {
-              address: {
-                country: "US",
-              },
-            },
-            fields: {
-              phone: "always",
-            },
-            validation: {
-              phone: {
-                required: "always",
-              },
-            },
+        <div
+          ref={(element) => {
+            addressHost = element;
           }}
         />
       </CheckoutSection>
 
       <CheckoutSection step="03" title={t("shop.checkoutPage.payment")}>
-        <PaymentElement
-          options={{
-            defaultValues: {
-              billingDetails: {
-                email: customerEmail,
-              },
-            },
-            layout: {
-              type: "tabs",
-              defaultCollapsed: false,
-            },
+        <div
+          ref={(element) => {
+            paymentHost = element;
           }}
         />
       </CheckoutSection>
 
       <button
         type="submit"
-        disabled={!stripe || !elements || isSubmitting}
-        className="commerce-primary w-full"
+        disabled={!ready() || isSubmitting()}
+        class="commerce-primary w-full"
       >
-        {isSubmitting ? (
+        {isSubmitting() ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <Loader2 class="mr-2 h-4 w-4 animate-spin" />
             {t("shop.cart.processing")}
           </>
         ) : (
           <>
-            <span className="flex items-center gap-2">
-              <LockKeyhole className="size-4" />
+            <span class="flex items-center gap-2">
+              <LockKeyhole class="size-4" />
               {t("shop.checkoutPage.paySecurely")}
             </span>
-            <span className="flex items-center gap-3 tabular-nums">
-              {formatPrice(totalAmount)}
-              <ArrowRight className="size-4" />
+            <span class="flex items-center gap-3 tabular-nums">
+              {formatPrice(props.totalAmount)}
+              <ArrowRight class="size-4" />
             </span>
           </>
         )}

@@ -10,19 +10,19 @@ ogkify is a full-stack e-commerce application built with TanStack Start. It prov
 - Product catalog stored in PostgreSQL using Drizzle ORM
 - Product image upload support through Cloudinary
 - Stripe payment integration with webhook support
-- Responsive UI built with Tailwind CSS v4 and shadcn/ui components
+- Responsive UI built with Tailwind CSS v4 and UI SDK components for Solid
 
 ## Tech Stack
 
-- **Framework**: TanStack Start, TanStack Router, React, Vite
+- **Framework**: TanStack Start, TanStack Router, Solid 2, Vite
 - **Language**: TypeScript
 - **Database**: PostgreSQL
 - **ORM**: Drizzle ORM, Drizzle Kit
 - **Authentication**: Better Auth
 - **Payments**: Stripe
 - **Image Uploads**: Cloudinary
-- **UI**: Tailwind CSS v4, shadcn/ui, Base UI, lucide-react
-- **Forms and Validation**: React Hook Form, TanStack Form, Zod
+- **UI**: Tailwind CSS v4, UI SDK for Solid, Lucide
+- **Forms and Validation**: Native Solid forms and Zod
 - **Data Fetching**: TanStack Query
 - **Testing**: Vitest
 - **Package Manager**: pnpm

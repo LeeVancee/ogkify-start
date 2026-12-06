@@ -1,18 +1,14 @@
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@lucide/solid";
 
 import { Skeleton } from "../ui/skeleton";
 
 interface SpinnerLoadingProps {
   size?: "sm" | "md" | "lg";
-  className?: string;
+  class?: string;
   text?: string;
 }
 
-export function SpinnerLoading({
-  size = "md",
-  className = "",
-  text,
-}: SpinnerLoadingProps) {
+export function SpinnerLoading(props: SpinnerLoadingProps) {
   const sizeClasses = {
     sm: "h-4 w-4",
     md: "h-8 w-8",
@@ -21,13 +17,15 @@ export function SpinnerLoading({
 
   return (
     <div
-      className={`flex min-h-[400px] flex-1 items-center justify-center ${className}`}
+      class={`flex min-h-[400px] flex-1 items-center justify-center ${props.class ?? ""}`}
     >
-      <div className="flex flex-col items-center gap-2">
+      <div class="flex flex-col items-center gap-2">
         <Loader2
-          className={`${sizeClasses[size]} animate-spin text-muted-foreground`}
+          class={`${sizeClasses[props.size ?? "md"]} animate-spin text-muted-foreground`}
         />
-        {text && <p className="text-sm text-muted-foreground">{text}</p>}
+        {props.text && (
+          <p class="text-sm text-muted-foreground">{props.text}</p>
+        )}
       </div>
     </div>
   );
@@ -37,15 +35,10 @@ interface CardGridLoadingProps {
   count?: number;
   cols?: 1 | 2 | 3 | 4;
   showButtons?: boolean;
-  className?: string;
+  class?: string;
 }
 
-export function CardGridLoading({
-  count = 8,
-  cols = 4,
-  showButtons = true,
-  className = "",
-}: CardGridLoadingProps) {
+export function CardGridLoading(props: CardGridLoadingProps) {
   const gridClasses = {
     1: "grid-cols-1",
     2: "grid-cols-1 sm:grid-cols-2",
@@ -54,19 +47,21 @@ export function CardGridLoading({
   };
 
   return (
-    <div className={`grid gap-6 ${gridClasses[cols]} ${className}`}>
-      {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="space-y-4">
-          <Skeleton className="aspect-square w-full rounded-lg" />
-          <div className="space-y-2">
-            <Skeleton className="h-5 w-4/5" />
-            <Skeleton className="h-4 w-3/5" />
-            <Skeleton className="h-6 w-1/4" />
+    <div
+      class={`grid gap-6 ${gridClasses[props.cols ?? 4]} ${props.class ?? ""}`}
+    >
+      {Array.from({ length: props.count ?? 8 }).map(() => (
+        <div class="space-y-4">
+          <Skeleton class="aspect-square w-full rounded-lg" />
+          <div class="space-y-2">
+            <Skeleton class="h-5 w-4/5" />
+            <Skeleton class="h-4 w-3/5" />
+            <Skeleton class="h-6 w-1/4" />
           </div>
-          {showButtons && (
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-9 w-24" />
-              <Skeleton className="h-9 w-9 rounded-full" />
+          {(props.showButtons ?? true) && (
+            <div class="flex items-center justify-between">
+              <Skeleton class="h-9 w-24" />
+              <Skeleton class="h-9 w-9 rounded-full" />
             </div>
           )}
         </div>

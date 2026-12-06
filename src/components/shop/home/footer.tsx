@@ -1,5 +1,5 @@
-import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@lucide/solid";
+import { Link } from "@tanstack/solid-router";
 
 import { useI18n } from "@/lib/i18n";
 
@@ -7,7 +7,7 @@ function GithubMark() {
   return (
     <svg
       aria-hidden="true"
-      className="size-4"
+      class="size-4"
       viewBox="0 0 24 24"
       fill="currentColor"
     >
@@ -23,14 +23,14 @@ export default function Footer() {
   const { t } = useI18n();
 
   return (
-    <footer className="mt-24 border-t border-border bg-secondary">
-      <div className="shop-shell">
-        <div className="grid gap-12 py-14 sm:py-16 lg:grid-cols-[1.1fr_2fr] lg:gap-20">
-          <div className="max-w-sm">
-            <Link to="/" className="store-wordmark">
+    <footer class="mt-24 border-t border-border bg-secondary">
+      <div class="shop-shell">
+        <div class="grid gap-12 py-14 sm:py-16 lg:grid-cols-[1.1fr_2fr] lg:gap-20">
+          <div class="max-w-sm">
+            <Link to="/" class="store-wordmark">
               ogkify
             </Link>
-            <p className="mt-5 text-sm leading-6 text-muted-foreground">
+            <p class="mt-5 text-sm leading-6 text-muted-foreground">
               {t("shop.footer.description")}
             </p>
             <a
@@ -38,70 +38,68 @@ export default function Footer() {
               target="_blank"
               rel="noreferrer"
               aria-label={t("shop.footer.github")}
-              className="mt-7 inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-background"
+              class="mt-7 inline-flex items-center gap-2 rounded-full border border-border px-3.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-background"
             >
               <GithubMark />
               <span>GitHub</span>
-              <ArrowUpRight className="size-3.5" />
+              <ArrowUpRight class="size-3.5" />
             </a>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
-            <div className="space-y-3">
-              <p className="mb-5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+          <div class="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
+            <div class="space-y-3">
+              <p class="mb-5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 {t("shop.footer.shop")}
               </p>
-              <Link to="/products" className={linkClass}>
+              <Link to="/products" class={linkClass}>
                 {t("shop.header.allProducts")}
               </Link>
               <Link
                 to="/products"
                 search={{ featured: true }}
-                className={linkClass}
+                class={linkClass}
               >
                 {t("shop.footer.featured")}
               </Link>
               <Link
                 to="/products"
                 search={{ sort: "newest" }}
-                className={linkClass}
+                class={linkClass}
               >
                 {t("shop.home.newArrivals")}
               </Link>
-              <Link to="/search" className={linkClass}>
+              <Link to="/search" class={linkClass}>
                 {t("shop.header.search")}
               </Link>
             </div>
 
-            <div className="space-y-3">
-              <p className="mb-5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+            <div class="space-y-3">
+              <p class="mb-5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 {t("shop.userMenu.profile")}
               </p>
-              <Link to="/profile" className={linkClass}>
+              <Link to="/profile" class={linkClass}>
                 {t("shop.userMenu.profile")}
               </Link>
-              <Link to="/myorders" className={linkClass}>
+              <Link to="/myorders" class={linkClass}>
                 {t("shop.userMenu.myOrders")}
               </Link>
-              <Link to="/cart" className={linkClass}>
+              <Link to="/cart" class={linkClass}>
                 {t("shop.cart.title")}
               </Link>
-              <Link to="/login" className={linkClass}>
+              <Link to="/login" class={linkClass}>
                 {t("shop.userMenu.login")}
               </Link>
             </div>
 
-            <div className="col-span-2 space-y-3 sm:col-span-1">
-              <p className="mb-5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
+            <div class="col-span-2 space-y-3 sm:col-span-1">
+              <p class="mb-5 text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
                 {t("shop.footer.customerCare")}
               </p>
-              <p className="text-sm text-foreground">
-                {t("shop.footer.contact")}
-              </p>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <p class="text-sm text-foreground">{t("shop.footer.contact")}</p>
+              <p class="text-sm leading-6 text-muted-foreground">
                 {t("shop.footer.hours")}
               </p>
-              <p className="pt-2 text-xs leading-5 text-muted-foreground">
+              <p class="pt-2 text-xs leading-5 text-muted-foreground">
                 {t("shop.footer.shippingInformation")} ·{" "}
                 {t("shop.footer.returnsPolicy")}
               </p>
@@ -109,14 +107,14 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-border py-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 border-t border-border py-5 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>
             {t("shop.footer.copyright").replace(
               "2026",
               String(new Date().getFullYear()),
             )}
           </span>
-          <div className="flex items-center gap-5">
+          <div class="flex items-center gap-5">
             <span>{t("shop.footer.termsOfService")}</span>
             <span>{t("shop.footer.privacyPolicy")}</span>
           </div>

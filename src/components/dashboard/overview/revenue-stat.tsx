@@ -1,27 +1,29 @@
 import { cn } from "@/lib/utils";
 
-export function RevenueStat({
-  label,
-  value,
-  tone,
-}: {
+export function RevenueStat(props: {
   label: string;
   value: string;
   tone: "up" | "warn" | "neutral";
 }) {
   return (
-    <div className="rounded-xl border border-border/70 bg-card p-4">
-      <div className="text-sm text-muted-foreground">{label}</div>
-      <div className="mt-2 text-2xl font-semibold tracking-tight">{value}</div>
+    <div class="rounded-xl border border-border/70 bg-card p-4">
+      <div class="text-sm text-muted-foreground">{props.label}</div>
+      <div class="mt-2 text-2xl font-semibold tracking-tight">
+        {props.value}
+      </div>
       <div
-        className={cn(
+        class={cn(
           "mt-2 text-xs font-medium",
-          tone === "up" && "text-emerald-600",
-          tone === "warn" && "text-amber-600",
-          tone === "neutral" && "text-muted-foreground",
+          props.tone === "up" && "text-emerald-600",
+          props.tone === "warn" && "text-amber-600",
+          props.tone === "neutral" && "text-muted-foreground",
         )}
       >
-        {tone === "up" ? "Healthy" : tone === "warn" ? "Watch list" : "Stable"}
+        {props.tone === "up"
+          ? "Healthy"
+          : props.tone === "warn"
+            ? "Watch list"
+            : "Stable"}
       </div>
     </div>
   );

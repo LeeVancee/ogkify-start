@@ -1,7 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { Edit3, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Edit3, Plus, Trash2 } from "@lucide/solid";
+import { useQueryClient } from "@tanstack/solid-query";
+import { createMemo, createSignal } from "solid-js";
 
 import { DeleteDialog } from "@/components/dashboard/delete-dialog";
 import {
@@ -9,7 +8,7 @@ import {
   AdminTableCell,
   AdminTableRow,
 } from "@/components/dashboard/table/admin-table";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminQueryKeys } from "@/lib/admin/query-options";
 import { useI18n } from "@/lib/i18n";
@@ -31,29 +30,26 @@ interface ResourceListProps {
   showTitle?: boolean;
 }
 
-export function ResourceList({
-  title,
-  items,
-  newHref,
-  editHref,
-  accent = "text",
-  onDelete,
-  showTitle = false,
-}: ResourceListProps) {
+export function ResourceList(props: ResourceListProps) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const [query, setQuery] = useState("");
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-  const filtered = items.filter((item) =>
-    [item.name, item.value ?? ""]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+  const [query, setQuery] = createSignal("");
+  const [pendingDeleteId, setPendingDeleteId] = createSignal<string | null>(
+    null,
+  );
+  const filtered = createMemo(() =>
+    props.items.filter((item) =>
+      [item.name, item.value ?? ""]
+        .join(" ")
+        .toLowerCase()
+        .includes(query().toLowerCase()),
+    ),
   );
 
   async function confirmDelete() {
-    if (!pendingDeleteId) return;
-    const result = await onDelete(pendingDeleteId);
+    const id = pendingDeleteId();
+    if (!id) return;
+    const result = await props.onDelete(id);
     if (result.success) {
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.all });
       setPendingDeleteId(null);
@@ -64,15 +60,15 @@ export function ResourceList({
     }
   }
 
-  const columns =
-    accent === "image"
+  const columns = createMemo(() =>
+    (props.accent ?? "text") === "image"
       ? [
           t("dashboard.table.image"),
           t("dashboard.table.name"),
           t("dashboard.table.value"),
           t("dashboard.table.actions"),
         ]
-      : accent === "color"
+      : (props.accent ?? "text") === "color"
         ? [
             t("dashboard.table.swatch"),
             t("dashboard.table.name"),
@@ -83,75 +79,81 @@ export function ResourceList({
             t("dashboard.table.name"),
             t("dashboard.table.value"),
             t("dashboard.table.actions"),
-          ];
+          ],
+  );
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="dashboard-panel">
-        <div className="flex flex-col gap-4 p-4 sm:p-5">
-          {showTitle ? (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+    <div class="flex h-full min-h-0 flex-col gap-4">
+      <div class="dashboard-panel">
+        <div class="flex flex-col gap-4 p-4 sm:p-5">
+          {(props.showTitle ?? false) ? (
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <h1 class="text-2xl font-semibold tracking-tight">
+                {props.title}
+              </h1>
             </div>
           ) : null}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              value={query()}
+              onInput={(event) => setQuery(event.target.value)}
               placeholder={t("dashboard.resources.searchResource", {
-                resource: title.toLowerCase(),
+                resource: props.title.toLowerCase(),
               })}
-              className="h-10 border-border/70 bg-card sm:max-w-xs"
+              class="h-10 border-border/70 bg-card sm:max-w-xs"
             />
-            <Button render={<Link to={newHref} />} className="gap-2 sm:ml-auto">
-              <Plus className="size-4" />
+            <ButtonLink to={props.newHref} class="gap-2 sm:ml-auto">
+              <Plus class="size-4" />
               {t("dashboard.resources.new")}
-            </Button>
+            </ButtonLink>
           </div>
         </div>
 
         <div>
           <AdminTable
-            columns={columns}
-            empty={filtered.length === 0}
+            columns={columns()}
+            empty={filtered().length === 0}
             emptyMessage={t("dashboard.resources.noMatchingRecords")}
-            minWidth={accent === "text" ? "min-w-[640px]" : "min-w-[760px]"}
+            minWidth={
+              (props.accent ?? "text") === "text"
+                ? "min-w-[640px]"
+                : "min-w-[760px]"
+            }
           >
-            {filtered.map((item) => (
-              <AdminTableRow key={item.id}>
-                {accent === "image" ? (
+            {filtered().map((item) => (
+              <AdminTableRow>
+                {(props.accent ?? "text") === "image" ? (
                   <AdminTableCell>
                     <ResourceImage item={item} />
                   </AdminTableCell>
                 ) : null}
-                {accent === "color" ? (
+                {(props.accent ?? "text") === "color" ? (
                   <AdminTableCell>
                     <ResourceSwatch item={item} />
                   </AdminTableCell>
                 ) : null}
                 <AdminTableCell>
-                  <div className="font-medium">{item.name}</div>
+                  <div class="font-medium">{item.name}</div>
                 </AdminTableCell>
                 <AdminTableCell>
-                  <span className="text-muted-foreground">
-                    {item.value || "-"}
-                  </span>
+                  <span class="text-muted-foreground">{item.value || "-"}</span>
                 </AdminTableCell>
-                <AdminTableCell className="w-28">
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      render={<Link to={editHref} params={{ id: item.id }} />}
+                <AdminTableCell class="w-28">
+                  <div class="flex justify-end gap-2">
+                    <ButtonLink
+                      to={props.editHref}
+                      params={{ id: item.id }}
                       variant="ghost"
                       size="icon-sm"
                     >
-                      <Edit3 className="size-4" />
-                    </Button>
+                      <Edit3 class="size-4" />
+                    </ButtonLink>
                     <Button
                       variant="destructive"
                       size="icon-sm"
                       onClick={() => setPendingDeleteId(item.id)}
                     >
-                      <Trash2 className="size-4" />
+                      <Trash2 class="size-4" />
                     </Button>
                   </div>
                 </AdminTableCell>
@@ -161,7 +163,7 @@ export function ResourceList({
         </div>
       </div>
       <DeleteDialog
-        open={Boolean(pendingDeleteId)}
+        open={Boolean(pendingDeleteId())}
         onOpenChange={(open) => {
           if (!open) setPendingDeleteId(null);
         }}
@@ -172,25 +174,25 @@ export function ResourceList({
   );
 }
 
-function ResourceImage({ item }: { item: ResourceItem }) {
+function ResourceImage(props: { item: ResourceItem }) {
   return (
-    <div className="size-11 overflow-hidden rounded-xl border border-border/60 bg-muted/50">
-      {item.imageUrl ? (
-        <img src={item.imageUrl} alt="" className="size-full object-cover" />
+    <div class="size-11 overflow-hidden rounded-xl border border-border/60 bg-muted/50">
+      {props.item.imageUrl ? (
+        <img src={props.item.imageUrl} alt="" class="size-full object-cover" />
       ) : (
-        <div className="flex size-full items-center justify-center text-xs font-semibold text-muted-foreground">
-          {item.name.slice(0, 1).toUpperCase()}
+        <div class="flex size-full items-center justify-center text-xs font-semibold text-muted-foreground">
+          {props.item.name.slice(0, 1).toUpperCase()}
         </div>
       )}
     </div>
   );
 }
 
-function ResourceSwatch({ item }: { item: ResourceItem }) {
+function ResourceSwatch(props: { item: ResourceItem }) {
   return (
     <div
-      className="size-7 rounded-md border"
-      style={{ backgroundColor: item.value ?? "transparent" }}
+      class="size-7 rounded-md border"
+      style={{ "background-color": props.item.value ?? "transparent" }}
     />
   );
 }

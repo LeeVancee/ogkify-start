@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { env } from "@/env/server";
 import { stripe } from "@/lib/stripe";

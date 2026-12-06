@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/solid-start";
 import { count, eq, sum } from "drizzle-orm";
 import { z } from "zod";
 

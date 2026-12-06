@@ -1,7 +1,7 @@
-import { useNavigate } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
+import { Loader2 } from "@lucide/solid";
+import { useNavigate } from "@tanstack/solid-router";
+import { createSignal } from "solid-js";
+import { toast } from "solid-sonner";
 
 import { Button } from "@/components/ui/button";
 import { createOrderPaymentIntent } from "@/server/shop/orders";
@@ -10,20 +10,19 @@ interface PayOrderButtonProps {
   orderId: string;
 }
 
-export function PayOrderButton({ orderId }: PayOrderButtonProps) {
-  const [isLoading, setIsLoading] = useState(false);
+export function PayOrderButton(props: PayOrderButtonProps) {
+  const [isLoading, setIsLoading] = createSignal(false);
   const navigate = useNavigate();
 
   async function handlePayment() {
     setIsLoading(true);
 
-    const result = await createOrderPaymentIntent({ data: orderId }).catch(
-      (error: unknown) => ({
-        success: false as const,
-        error:
-          error instanceof Error ? error.message : "Payment process failed",
-      }),
-    );
+    const result = await createOrderPaymentIntent({
+      data: props.orderId,
+    }).catch((error: unknown) => ({
+      success: false as const,
+      error: error instanceof Error ? error.message : "Payment process failed",
+    }));
 
     if (result.success) {
       navigate({
@@ -39,10 +38,10 @@ export function PayOrderButton({ orderId }: PayOrderButtonProps) {
   }
 
   return (
-    <Button onClick={handlePayment} disabled={isLoading}>
-      {isLoading ? (
+    <Button onClick={handlePayment} disabled={isLoading()}>
+      {isLoading() ? (
         <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Loader2 class="mr-2 h-4 w-4 animate-spin" />
           Processing...
         </>
       ) : (

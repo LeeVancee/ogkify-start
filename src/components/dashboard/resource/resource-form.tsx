@@ -1,10 +1,11 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Save } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Save } from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { useQueryClient } from "@tanstack/solid-query";
+import { useRouter } from "@tanstack/solid-router";
+import { createMemo, createSignal } from "solid-js";
 
 import { CloudinaryImageUpload } from "@/components/dashboard/forms/cloudinary-image-upload";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminQueryKeys } from "@/lib/admin/query-options";
 import type { AdminResourceFormValues } from "@/lib/admin/types";
@@ -20,72 +21,65 @@ interface ResourceFormProps {
   ) => Promise<{ success: boolean; error?: string }>;
 }
 
-export function ResourceForm({
-  title,
-  backHref,
-  initialValues,
-  fields,
-  save,
-}: ResourceFormProps) {
+export function ResourceForm(props: ResourceFormProps) {
   const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [values, setValues] = useState(initialValues);
-  const [isPending, setIsPending] = useState(false);
+  const [values, setValues] = createSignal(props.initialValues);
+  const imageUrls = createMemo(() => {
+    const url = values().imageUrl;
+    return url ? [url] : [];
+  });
+  const [isPending, setIsPending] = createSignal(false);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     setIsPending(true);
-    const result = await save(values);
+    const result = await props.save(values());
     setIsPending(false);
 
     if (result.success) {
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.all });
-      router.navigate({ to: backHref });
+      router.navigate({ to: props.backHref });
     } else {
       window.alert(result.error || t("dashboard.resources.saveFailed"));
     }
   }
 
   return (
-    <div className="min-h-0 w-full flex-1 overflow-auto">
-      <div className="border-b border-border/70 bg-background px-4 py-3 md:px-7">
-        <Button
-          render={<Link to={backHref} />}
-          variant="ghost"
-          size="sm"
-          className="gap-2"
-        >
-          <ArrowLeft className="size-4" />
+    <div class="min-h-0 w-full flex-1 overflow-auto">
+      <div class="border-b border-border/70 bg-background px-4 py-3 md:px-7">
+        <ButtonLink to={props.backHref} variant="ghost" size="sm" class="gap-2">
+          <ArrowLeft class="size-4" />
           {t("dashboard.actions.back")}
-        </Button>
+        </ButtonLink>
       </div>
       <form
         onSubmit={handleSubmit}
-        className="flex min-h-full w-full flex-col gap-5 p-4 sm:p-6 md:p-7"
+        class="flex min-h-full w-full flex-col gap-5 p-4 sm:p-6 md:p-7"
       >
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+            <h1 class="text-2xl font-semibold tracking-tight">{props.title}</h1>
           </div>
           <Button
             type="submit"
-            disabled={isPending}
-            className="w-full gap-2 sm:w-auto"
+            disabled={isPending()}
+            class="w-full gap-2 sm:w-auto"
           >
-            <Save className="size-4" />
-            {isPending
+            <Save class="size-4" />
+            {isPending()
               ? t("dashboard.actions.saving")
               : t("dashboard.actions.save")}
           </Button>
         </div>
 
-        <div className="dashboard-panel grid flex-1 content-start gap-5 p-4 md:p-5 xl:grid-cols-2">
-          {fields.includes("name") ? (
+        <div class="dashboard-panel grid flex-1 content-start gap-5 p-4 md:p-5 xl:grid-cols-2">
+          {props.fields.includes("name") ? (
             <Field label={t("dashboard.table.name")}>
               <Input
-                value={values.name}
-                onChange={(event) =>
+                value={values().name}
+                onInput={(event) =>
                   setValues((current) => ({
                     ...current,
                     name: event.target.value,
@@ -96,11 +90,11 @@ export function ResourceForm({
             </Field>
           ) : null}
 
-          {fields.includes("value") ? (
+          {props.fields.includes("value") ? (
             <Field label={t("dashboard.table.value")}>
               <Input
-                value={values.value ?? ""}
-                onChange={(event) =>
+                value={values().value ?? ""}
+                onInput={(event) =>
                   setValues((current) => ({
                     ...current,
                     value: event.target.value,
@@ -111,10 +105,10 @@ export function ResourceForm({
             </Field>
           ) : null}
 
-          {fields.includes("imageUrl") ? (
-            <Field label={t("dashboard.table.image")} className="xl:col-span-2">
+          {props.fields.includes("imageUrl") ? (
+            <Field label={t("dashboard.table.image")} class="xl:col-span-2">
               <CloudinaryImageUpload
-                value={values.imageUrl ? [values.imageUrl] : []}
+                value={imageUrls()}
                 onChange={(images) =>
                   setValues((current) => ({
                     ...current,
@@ -122,8 +116,8 @@ export function ResourceForm({
                   }))
                 }
                 maxFiles={1}
-                disabled={isPending}
-                imageAlt={values.name || t("dashboard.table.image")}
+                disabled={isPending()}
+                imageAlt={values().name || t("dashboard.table.image")}
               />
             </Field>
           ) : null}
@@ -133,19 +127,15 @@ export function ResourceForm({
   );
 }
 
-function Field({
-  label,
-  children,
-  className,
-}: {
+function Field(props: {
   label: string;
-  children: React.ReactNode;
-  className?: string;
+  children: JSX.Element;
+  class?: string;
 }) {
   return (
-    <label className={`block space-y-2 ${className ?? ""}`}>
-      <span className="text-sm font-medium">{label}</span>
-      {children}
+    <label class={`block space-y-2 ${props.class ?? ""}`}>
+      <span class="text-sm font-medium">{props.label}</span>
+      {props.children}
     </label>
   );
 }

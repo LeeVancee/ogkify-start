@@ -1,7 +1,6 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { Edit3, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { Edit3, Plus, Trash2 } from "@lucide/solid";
+import { useQueryClient } from "@tanstack/solid-query";
+import { createMemo, createSignal } from "solid-js";
 
 import { DeleteDialog } from "@/components/dashboard/delete-dialog";
 import {
@@ -10,7 +9,7 @@ import {
   AdminTableRow,
   StatusPill,
 } from "@/components/dashboard/table/admin-table";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminQueryKeys } from "@/lib/admin/query-options";
 import type { AdminProductListItem } from "@/lib/admin/types";
@@ -22,22 +21,27 @@ interface ProductListProps {
   deleteProduct: (id: string) => Promise<{ success: boolean; error?: string }>;
 }
 
-export function ProductList({ products, deleteProduct }: ProductListProps) {
+export function ProductList(props: ProductListProps) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
-  const [query, setQuery] = useState("");
-  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [query, setQuery] = createSignal("");
+  const [pendingDeleteId, setPendingDeleteId] = createSignal<string | null>(
+    null,
+  );
 
-  const filtered = products.filter((product) =>
-    [product.name, product.categoryName, product.price]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+  const filtered = createMemo(() =>
+    props.products.filter((product) =>
+      [product.name, product.categoryName, product.price]
+        .join(" ")
+        .toLowerCase()
+        .includes(query().toLowerCase()),
+    ),
   );
 
   async function confirmDelete() {
-    if (!pendingDeleteId) return;
-    const result = await deleteProduct(pendingDeleteId);
+    const id = pendingDeleteId();
+    if (!id) return;
+    const result = await props.deleteProduct(id);
     if (result.success) {
       await queryClient.invalidateQueries({ queryKey: adminQueryKeys.all });
       setPendingDeleteId(null);
@@ -49,21 +53,18 @@ export function ProductList({ products, deleteProduct }: ProductListProps) {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div class="flex h-full min-h-0 flex-col gap-4">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
         <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          value={query()}
+          onInput={(event) => setQuery(event.target.value)}
           placeholder={t("dashboard.resources.searchProducts")}
-          className="h-9 sm:max-w-xs"
+          class="h-9 sm:max-w-xs"
         />
-        <Button
-          render={<Link to="/dashboard/products/new" />}
-          className="gap-2 sm:ml-auto"
-        >
-          <Plus className="size-4" />
+        <ButtonLink to="/dashboard/products/new" class="gap-2 sm:ml-auto">
+          <Plus class="size-4" />
           {t("dashboard.resources.product")}
-        </Button>
+        </ButtonLink>
       </div>
 
       <AdminTable
@@ -78,27 +79,27 @@ export function ProductList({ products, deleteProduct }: ProductListProps) {
           t("dashboard.table.archived"),
           t("dashboard.table.actions"),
         ]}
-        empty={filtered.length === 0}
+        empty={filtered().length === 0}
         emptyMessage={t("dashboard.resources.noMatchingProducts")}
         minWidth="min-w-[1080px]"
       >
-        {filtered.map((product) => (
-          <AdminTableRow key={product.id}>
+        {filtered().map((product) => (
+          <AdminTableRow>
             <AdminTableCell>
-              <div className="size-12 overflow-hidden rounded-md bg-muted">
+              <div class="size-12 overflow-hidden rounded-md bg-muted">
                 {product.imageUrl ? (
                   <img
                     src={product.imageUrl}
                     alt=""
-                    className="size-full object-cover"
+                    class="size-full object-cover"
                   />
                 ) : null}
               </div>
             </AdminTableCell>
             <AdminTableCell>
-              <div className="max-w-64">
-                <div className="truncate font-medium">{product.name}</div>
-                <div className="truncate text-xs text-muted-foreground">
+              <div class="max-w-64">
+                <div class="truncate font-medium">{product.name}</div>
+                <div class="truncate text-xs text-muted-foreground">
                   {t(
                     product.imageCount === 1
                       ? "dashboard.resources.image_one"
@@ -111,19 +112,18 @@ export function ProductList({ products, deleteProduct }: ProductListProps) {
             <AdminTableCell>{product.categoryName}</AdminTableCell>
             <AdminTableCell>{formatPrice(product.price)}</AdminTableCell>
             <AdminTableCell>
-              <div className="flex items-center gap-1">
+              <div class="flex items-center gap-1">
                 {product.colors.slice(0, 5).map((color) => (
                   <span
-                    key={color.id}
-                    className="size-4 rounded-full border"
+                    class="size-4 rounded-full border"
                     title={color.name}
-                    style={{ backgroundColor: color.value }}
+                    style={{ "background-color": color.value }}
                   />
                 ))}
               </div>
             </AdminTableCell>
             <AdminTableCell>
-              <span className="text-muted-foreground">
+              <span class="text-muted-foreground">
                 {product.sizes
                   .map((size) => size.value ?? size.name)
                   .join(", ") || "-"}
@@ -143,26 +143,22 @@ export function ProductList({ products, deleteProduct }: ProductListProps) {
                   : t("dashboard.resources.no")}
               </StatusPill>
             </AdminTableCell>
-            <AdminTableCell className="w-28">
-              <div className="flex justify-end gap-2">
-                <Button
-                  render={
-                    <Link
-                      to="/dashboard/products/$id"
-                      params={{ id: product.id }}
-                    />
-                  }
+            <AdminTableCell class="w-28">
+              <div class="flex justify-end gap-2">
+                <ButtonLink
+                  to="/dashboard/products/$id"
+                  params={{ id: product.id }}
                   variant="ghost"
                   size="icon-sm"
                 >
-                  <Edit3 className="size-4" />
-                </Button>
+                  <Edit3 class="size-4" />
+                </ButtonLink>
                 <Button
                   variant="destructive"
                   size="icon-sm"
                   onClick={() => setPendingDeleteId(product.id)}
                 >
-                  <Trash2 className="size-4" />
+                  <Trash2 class="size-4" />
                 </Button>
               </div>
             </AdminTableCell>
@@ -170,7 +166,7 @@ export function ProductList({ products, deleteProduct }: ProductListProps) {
         ))}
       </AdminTable>
       <DeleteDialog
-        open={Boolean(pendingDeleteId)}
+        open={Boolean(pendingDeleteId())}
         onOpenChange={(open) => {
           if (!open) setPendingDeleteId(null);
         }}

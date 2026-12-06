@@ -4,25 +4,21 @@ import {
   Loader2Icon,
   OctagonXIcon,
   TriangleAlertIcon,
-} from "lucide-react";
-import { useTheme } from "next-themes";
-import type React from "react";
-import { Toaster as Sonner, type ToasterProps } from "sonner";
+} from "@lucide/solid";
+import { Toaster as SolidToaster } from "solid-sonner";
 
-function Toaster({ position = "top-center", ...props }: ToasterProps) {
-  const { theme = "system" } = useTheme();
-
+export function Toaster() {
   return (
-    <Sonner
-      theme={theme as ToasterProps["theme"]}
-      position={position}
-      className="toaster group"
+    <SolidToaster
+      theme="system"
+      position="top-center"
+      class="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
-        loading: <Loader2Icon className="size-4 animate-spin" />,
+        success: <CircleCheckIcon class="size-4" />,
+        info: <InfoIcon class="size-4" />,
+        warning: <TriangleAlertIcon class="size-4" />,
+        error: <OctagonXIcon class="size-4" />,
+        loading: <Loader2Icon class="size-4 animate-spin" />,
       }}
       toastOptions={{
         classNames: {
@@ -35,17 +31,12 @@ function Toaster({ position = "top-center", ...props }: ToasterProps) {
             "group-[.toast]:bg-muted group-[.toast]:text-muted-foreground",
         },
       }}
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "var(--radius)",
-        } as React.CSSProperties
-      }
-      {...props}
+      style={{
+        "--normal-bg": "var(--popover)",
+        "--normal-text": "var(--popover-foreground)",
+        "--normal-border": "var(--border)",
+        "--border-radius": "var(--radius)",
+      }}
     />
   );
 }
-
-export { Toaster };

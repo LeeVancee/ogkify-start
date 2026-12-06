@@ -1,10 +1,11 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Save } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Save } from "@lucide/solid";
+import type { JSX } from "@solidjs/web";
+import { useQueryClient } from "@tanstack/solid-query";
+import { useRouter } from "@tanstack/solid-router";
+import { createSignal } from "solid-js";
 
 import { CloudinaryImageUpload } from "@/components/dashboard/forms/cloudinary-image-upload";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { emptyProductFormValues } from "@/lib/admin/form-utils";
 import { adminQueryKeys } from "@/lib/admin/query-options";
@@ -26,26 +27,19 @@ interface ProductFormProps {
   ) => Promise<{ success: boolean; error?: string }>;
 }
 
-export function ProductForm({
-  title,
-  initialValues,
-  categories,
-  colors,
-  sizes,
-  save,
-}: ProductFormProps) {
+export function ProductForm(props: ProductFormProps) {
   const { t } = useI18n();
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [values, setValues] = useState(
-    initialValues ?? emptyProductFormValues(),
+  const [values, setValues] = createSignal(
+    props.initialValues ?? emptyProductFormValues(),
   );
-  const [isPending, setIsPending] = useState(false);
+  const [isPending, setIsPending] = createSignal(false);
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     setIsPending(true);
-    const result = await save(values);
+    const result = await props.save(values());
     setIsPending(false);
 
     if (result.success) {
@@ -72,36 +66,38 @@ export function ProductForm({
   }
 
   return (
-    <div className="min-h-0 w-full flex-1 overflow-auto">
-      <div className="border-b border-border/70 bg-background px-4 py-3 md:px-7">
-        <Button
-          render={<Link to="/dashboard/products" />}
+    <div class="min-h-0 w-full flex-1 overflow-auto">
+      <div class="border-b border-border/70 bg-background px-4 py-3 md:px-7">
+        <ButtonLink
+          to="/dashboard/products"
           variant="ghost"
           size="sm"
-          className="gap-2"
+          class="gap-2"
         >
-          <ArrowLeft className="size-4" />
+          <ArrowLeft class="size-4" />
           {t("dashboard.actions.back")}
-        </Button>
+        </ButtonLink>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="grid min-h-full w-full gap-5 p-4 sm:p-6 md:p-7 xl:grid-cols-[minmax(0,1fr)_22rem]"
+        class="grid min-h-full w-full gap-5 p-4 sm:p-6 md:p-7 xl:grid-cols-[minmax(0,1fr)_22rem]"
       >
-        <main className="flex min-w-0 flex-col gap-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <main class="flex min-w-0 flex-col gap-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+              <h1 class="text-2xl font-semibold tracking-tight">
+                {props.title}
+              </h1>
             </div>
           </div>
 
-          <section className="dashboard-panel space-y-4 p-4 md:p-5">
+          <section class="dashboard-panel space-y-4 p-4 md:p-5">
             <Field label={t("dashboard.forms.productName")}>
               <Input
                 aria-label={t("dashboard.forms.productName")}
-                value={values.name}
-                onChange={(event) =>
+                value={values().name}
+                onInput={(event) =>
                   setValues((current) => ({
                     ...current,
                     name: event.target.value,
@@ -113,8 +109,8 @@ export function ProductForm({
             <Field label={t("dashboard.forms.description")}>
               <textarea
                 aria-label={t("dashboard.forms.description")}
-                value={values.description}
-                onChange={(event) =>
+                value={values().description}
+                onInput={(event) =>
                   setValues((current) => ({
                     ...current,
                     description: event.target.value,
@@ -122,14 +118,14 @@ export function ProductForm({
                 }
                 required
                 rows={5}
-                className="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                class="w-full rounded-lg border border-border/70 bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring/40"
               />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 sm:grid-cols-2">
               <Field label={t("dashboard.forms.price")}>
                 <Input
-                  value={values.price}
-                  onChange={(event) =>
+                  value={values().price}
+                  onInput={(event) =>
                     setValues((current) => ({
                       ...current,
                       price: event.target.value,
@@ -140,33 +136,31 @@ export function ProductForm({
               </Field>
               <Field label={t("dashboard.forms.category")}>
                 <select
-                  value={values.categoryId}
-                  onChange={(event) =>
+                  value={values().categoryId}
+                  onInput={(event) =>
                     setValues((current) => ({
                       ...current,
                       categoryId: event.target.value,
                     }))
                   }
                   required
-                  className="h-9 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/40"
+                  class="h-9 w-full rounded-lg border border-border/70 bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-ring/40"
                 >
                   <option value="">
                     {t("dashboard.forms.selectCategory")}
                   </option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
+                  {props.categories.map((category) => (
+                    <option value={category.id}>{category.name}</option>
                   ))}
                 </select>
               </Field>
             </div>
           </section>
 
-          <section className="dashboard-panel flex-1 space-y-4 p-4 md:p-5">
+          <section class="dashboard-panel flex-1 space-y-4 p-4 md:p-5">
             <Field label={t("dashboard.forms.images")}>
               <CloudinaryImageUpload
-                value={values.images.filter(Boolean)}
+                value={values().images.filter(Boolean)}
                 onChange={(images) =>
                   setValues((current) => ({
                     ...current,
@@ -174,24 +168,22 @@ export function ProductForm({
                   }))
                 }
                 maxFiles={8}
-                disabled={isPending}
-                imageAlt={values.name || t("dashboard.forms.productImage")}
+                disabled={isPending()}
+                imageAlt={values().name || t("dashboard.forms.productImage")}
               />
             </Field>
           </section>
         </main>
 
-        <aside className="flex min-w-0 flex-col gap-4">
-          <section className="dashboard-panel space-y-4 p-4 md:p-5">
-            <h2 className="text-sm font-semibold">
-              {t("dashboard.forms.status")}
-            </h2>
-            <label className="flex items-center justify-between gap-3 text-sm">
+        <aside class="flex min-w-0 flex-col gap-4">
+          <section class="dashboard-panel space-y-4 p-4 md:p-5">
+            <h2 class="text-sm font-semibold">{t("dashboard.forms.status")}</h2>
+            <label class="flex items-center justify-between gap-3 text-sm">
               {t("dashboard.forms.featured")}
               <input
                 type="checkbox"
-                checked={values.isFeatured}
-                onChange={(event) =>
+                checked={values().isFeatured}
+                onInput={(event) =>
                   setValues((current) => ({
                     ...current,
                     isFeatured: event.target.checked,
@@ -199,12 +191,12 @@ export function ProductForm({
                 }
               />
             </label>
-            <label className="flex items-center justify-between gap-3 text-sm">
+            <label class="flex items-center justify-between gap-3 text-sm">
               {t("dashboard.forms.archived")}
               <input
                 type="checkbox"
-                checked={values.isArchived}
-                onChange={(event) =>
+                checked={values().isArchived}
+                onInput={(event) =>
                   setValues((current) => ({
                     ...current,
                     isArchived: event.target.checked,
@@ -216,21 +208,21 @@ export function ProductForm({
 
           <ChoiceSection
             title={t("dashboard.forms.colors")}
-            items={colors}
-            selected={values.colorIds}
+            items={props.colors}
+            selected={values().colorIds}
             onToggle={(id) => toggleArrayValue("colorIds", id)}
             color
           />
           <ChoiceSection
             title={t("dashboard.forms.sizes")}
-            items={sizes}
-            selected={values.sizeIds}
+            items={props.sizes}
+            selected={values().sizeIds}
             onToggle={(id) => toggleArrayValue("sizeIds", id)}
           />
 
-          <Button type="submit" disabled={isPending} className="w-full gap-2">
-            <Save className="size-4" />
-            {isPending
+          <Button type="submit" disabled={isPending()} class="w-full gap-2">
+            <Save class="size-4" />
+            {isPending()
               ? t("dashboard.actions.saving")
               : t("dashboard.actions.saveProduct")}
           </Button>
@@ -240,28 +232,16 @@ export function ProductForm({
   );
 }
 
-function Field({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function Field(props: { label: string; children: JSX.Element }) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium">{label}</span>
-      {children}
+    <label class="block space-y-2">
+      <span class="text-sm font-medium">{props.label}</span>
+      {props.children}
     </label>
   );
 }
 
-function ChoiceSection({
-  title,
-  items,
-  selected,
-  onToggle,
-  color = false,
-}: {
+function ChoiceSection(props: {
   title: string;
   items: Array<AdminOption | AdminColorOption>;
   selected: string[];
@@ -269,23 +249,20 @@ function ChoiceSection({
   color?: boolean;
 }) {
   return (
-    <section className="dashboard-panel space-y-3 p-4">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      <div className="grid gap-2">
-        {items.map((item) => (
-          <label
-            key={item.id}
-            className="flex cursor-pointer items-center gap-3 rounded-lg border border-border/70 bg-background p-2 text-sm transition-colors hover:bg-muted/50"
-          >
+    <section class="dashboard-panel space-y-3 p-4">
+      <h2 class="text-sm font-semibold">{props.title}</h2>
+      <div class="grid gap-2">
+        {props.items.map((item) => (
+          <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-border/70 bg-background p-2 text-sm transition-colors hover:bg-muted/50">
             <input
               type="checkbox"
-              checked={selected.includes(item.id)}
-              onChange={() => onToggle(item.id)}
+              checked={props.selected.includes(item.id)}
+              onChange={() => props.onToggle(item.id)}
             />
-            {color && "value" in item ? (
+            {(props.color ?? false) && "value" in item ? (
               <span
-                className="size-4 rounded-full border"
-                style={{ backgroundColor: item.value }}
+                class="size-4 rounded-full border"
+                style={{ "background-color": item.value }}
               />
             ) : null}
             <span>{item.name}</span>

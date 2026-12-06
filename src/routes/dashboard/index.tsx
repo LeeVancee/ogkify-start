@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { DashboardOverview } from "@/components/dashboard/overview/overview";
 import { PagePendingSpinner } from "@/components/ui/page-pending-spinner";
@@ -13,6 +13,6 @@ export const Route = createFileRoute("/dashboard/")({
 });
 
 function RouteComponent() {
-  const { data } = useSuspenseQuery(dashboardOverviewQueryOptions());
-  return <DashboardOverview data={data} />;
+  const dataQuery = useQuery(() => dashboardOverviewQueryOptions());
+  return <DashboardOverview data={dataQuery.data} />;
 }

@@ -1,5 +1,5 @@
-import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { createServerFn } from "@tanstack/solid-start";
+import { getRequest } from "@tanstack/solid-start/server";
 
 import { defaultLocale, isSupportedLocale, localeCookieName } from "./config";
 import type { Locale } from "./config";

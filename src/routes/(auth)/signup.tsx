@@ -1,17 +1,13 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { LoaderCircle, Lock, Mail, User } from "lucide-react";
-import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
+import { LoaderCircle, Lock, Mail, User } from "@lucide/solid";
+import { useQueryClient } from "@tanstack/solid-query";
+import { createFileRoute, Link, useRouter } from "@tanstack/solid-router";
+import { createSignal } from "solid-js";
+import { toast } from "solid-sonner";
 import { z } from "zod";
 
 import {
-  Form,
-  FormControl,
+  createValidatedForm,
   FormField,
-  FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
@@ -29,33 +25,27 @@ function fieldInputClass() {
 
 function RouteComponent() {
   const { t } = useI18n();
-  const [isPending, setIsPending] = useState(false);
-  const [error, setError] = useState("");
+  const [isPending, setIsPending] = createSignal(false);
+  const [error, setError] = createSignal("");
   const router = useRouter();
-  const { redirect: returnTo } = Route.useSearch();
+  const returnToRoute = Route.useSearch();
   const queryClient = useQueryClient();
 
-  const formSchema = z.object({
-    name: z.string().min(1, { message: t("auth.signup.nameRequired") }),
-    email: z
-      .string()
-      .min(1, { message: t("auth.signup.emailRequired") })
-      .email({ message: t("auth.signup.emailInvalid") }),
-    password: z.string().min(6, {
-      message: t("auth.signup.passwordMin"),
-    }),
-  });
+  const formSchema = () =>
+    z.object({
+      name: z.string().min(1, { message: t("auth.signup.nameRequired") }),
+      email: z
+        .string()
+        .min(1, { message: t("auth.signup.emailRequired") })
+        .email({ message: t("auth.signup.emailInvalid") }),
+      password: z.string().min(6, {
+        message: t("auth.signup.passwordMin"),
+      }),
+    });
 
-  type SignupFormValues = z.infer<typeof formSchema>;
+  type SignupFormValues = z.infer<ReturnType<typeof formSchema>>;
 
-  const form = useForm<SignupFormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      password: "",
-    },
-  });
+  const form = createValidatedForm(() => formSchema());
 
   const handleSubmit = async (values: SignupFormValues) => {
     setError("");
@@ -76,7 +66,10 @@ function RouteComponent() {
           await queryClient.invalidateQueries({
             queryKey: authQueryKeys.session(),
           });
-          router.navigate({ to: "/login", search: { redirect: returnTo } });
+          router.navigate({
+            to: "/login",
+            search: { redirect: returnToRoute().redirect },
+          });
         },
         onError: (ctx) => {
           setIsPending(false);
@@ -92,136 +85,131 @@ function RouteComponent() {
 
   return (
     <div>
-      <div className="mb-7">
-        <h1 className="text-[2.1rem] font-semibold tracking-tight text-slate-950">
+      <div class="mb-7">
+        <h1 class="text-[2.1rem] font-semibold tracking-tight text-slate-950">
           {t("auth.signup.title")}
         </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">
+        <p class="mt-2 text-sm leading-6 text-slate-500">
           {t("auth.signup.subtitle")}
         </p>
       </div>
 
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-5">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel
-                  htmlFor="name"
-                  className="mb-2 block text-sm font-medium text-slate-800"
-                >
-                  {t("auth.signup.namePlaceholder")}
-                </FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="name"
-                      type="text"
-                      placeholder={t("auth.signup.namePlaceholder")}
-                      className={`${fieldInputClass()} pl-11`}
-                      disabled={isPending}
-                      autoComplete="name"
-                      {...field}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage className="mt-2 text-sm text-destructive" />
-              </FormItem>
-            )}
-          />
+      <form
+        novalidate
+        ref={form.setElement}
+        onInput={form.onInput}
+        onSubmit={form.submit(handleSubmit)}
+        class="space-y-5"
+      >
+        <FormField id="name" name="name" errors={form.errors()}>
+          {(field) => (
+            <div class="grid gap-2">
+              <FormLabel
+                for="name"
+                class="mb-2 block text-sm font-medium text-slate-800"
+              >
+                {t("auth.signup.namePlaceholder")}
+              </FormLabel>
 
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel
-                  htmlFor="email"
-                  className="mb-2 block text-sm font-medium text-slate-800"
-                >
-                  {t("auth.signup.emailPlaceholder")}
-                </FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="email"
-                      type="email"
-                      placeholder="you@example.com"
-                      className={`${fieldInputClass()} pl-11`}
-                      disabled={isPending}
-                      autoComplete="email"
-                      {...field}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage className="mt-2 text-sm text-destructive" />
-              </FormItem>
-            )}
-          />
+              <div class="relative">
+                <User class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder={t("auth.signup.namePlaceholder")}
+                  class={`${fieldInputClass()} pl-11`}
+                  disabled={isPending()}
+                  autocomplete="name"
+                  {...field}
+                />
+              </div>
 
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel
-                  htmlFor="password"
-                  className="mb-2 block text-sm font-medium text-slate-800"
-                >
-                  {t("auth.signup.passwordPlaceholder")}
-                </FormLabel>
-                <FormControl>
-                  <div className="relative">
-                    <Lock className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                    <input
-                      id="password"
-                      type="password"
-                      placeholder={t("auth.signup.passwordPlaceholder")}
-                      className={`${fieldInputClass()} pl-11`}
-                      disabled={isPending}
-                      autoComplete="new-password"
-                      {...field}
-                    />
-                  </div>
-                </FormControl>
-                <FormMessage className="mt-2 text-sm text-destructive" />
-              </FormItem>
-            )}
-          />
+              <FormMessage class="mt-2 text-sm text-destructive" />
+            </div>
+          )}
+        </FormField>
 
-          <button
-            type="submit"
-            disabled={isPending}
-            className="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d12] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-70"
-          >
-            {isPending ? (
-              <>
-                <LoaderCircle className="h-4 w-4 animate-spin" />
-                {t("auth.signup.submitting")}
-              </>
-            ) : (
-              <>{t("auth.signup.submit")}</>
-            )}
-          </button>
-        </form>
-      </Form>
+        <FormField id="email" name="email" errors={form.errors()}>
+          {(field) => (
+            <div class="grid gap-2">
+              <FormLabel
+                for="email"
+                class="mb-2 block text-sm font-medium text-slate-800"
+              >
+                {t("auth.signup.emailPlaceholder")}
+              </FormLabel>
 
-      {error ? (
-        <p className="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
+              <div class="relative">
+                <Mail class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="email"
+                  placeholder="you@example.com"
+                  class={`${fieldInputClass()} pl-11`}
+                  disabled={isPending()}
+                  autocomplete="email"
+                  {...field}
+                />
+              </div>
+
+              <FormMessage class="mt-2 text-sm text-destructive" />
+            </div>
+          )}
+        </FormField>
+
+        <FormField id="password" name="password" errors={form.errors()}>
+          {(field) => (
+            <div class="grid gap-2">
+              <FormLabel
+                for="password"
+                class="mb-2 block text-sm font-medium text-slate-800"
+              >
+                {t("auth.signup.passwordPlaceholder")}
+              </FormLabel>
+
+              <div class="relative">
+                <Lock class="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="password"
+                  placeholder={t("auth.signup.passwordPlaceholder")}
+                  class={`${fieldInputClass()} pl-11`}
+                  disabled={isPending()}
+                  autocomplete="new-password"
+                  {...field}
+                />
+              </div>
+
+              <FormMessage class="mt-2 text-sm text-destructive" />
+            </div>
+          )}
+        </FormField>
+
+        <button
+          type="submit"
+          disabled={isPending()}
+          class="mt-1 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#0d0d12] px-5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-70"
+        >
+          {isPending() ? (
+            <>
+              <LoaderCircle class="h-4 w-4 animate-spin" />
+              {t("auth.signup.submitting")}
+            </>
+          ) : (
+            <>{t("auth.signup.submit")}</>
+          )}
+        </button>
+      </form>
+
+      {error() ? (
+        <p class="mt-4 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error()}
         </p>
       ) : null}
 
-      <p className="mt-6 text-center text-sm text-slate-700">
+      <p class="mt-6 text-center text-sm text-slate-700">
         {t("auth.signup.existingAccountPrompt")}{" "}
         <Link
           to="/login"
-          search={{ redirect: returnTo }}
-          className="font-medium text-slate-950 transition-colors hover:text-slate-500"
+          search={{ redirect: returnToRoute().redirect }}
+          class="font-medium text-slate-950 transition-colors hover:text-slate-500"
         >
           {t("auth.signup.loginLink")}
         </Link>

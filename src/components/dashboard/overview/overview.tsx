@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   Box,
@@ -8,8 +7,9 @@ import {
   Palette,
   Ruler,
   Star,
-} from "lucide-react";
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
+} from "@lucide/solid";
+import { Link } from "@tanstack/solid-router";
+import { createMemo } from "solid-js";
 
 import { DashboardPageShell } from "@/components/dashboard/layout/page-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -23,12 +23,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  type ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-} from "@/components/ui/chart";
-import {
   Table,
   TableBody,
   TableCell,
@@ -40,6 +34,7 @@ import type { DashboardOverviewData } from "@/lib/admin/types";
 import { useI18n } from "@/lib/i18n";
 import { cn, formatPrice } from "@/lib/utils";
 
+import { RevenueChart } from "./revenue-chart";
 import { RevenueStat } from "./revenue-stat";
 import { SignalRow } from "./signal-row";
 import { StatusBadge } from "./status-badge";
@@ -48,106 +43,96 @@ interface DashboardOverviewProps {
   data: DashboardOverviewData;
 }
 
-const revenueChartConfig = {
-  revenue: {
-    label: "Revenue",
-    color: "var(--chart-1)",
-  },
-} satisfies ChartConfig;
-
-export function DashboardOverview({ data }: DashboardOverviewProps) {
+export function DashboardOverview(props: DashboardOverviewProps) {
   const { t } = useI18n();
-  const completionRate =
-    data.completedOrders + data.pendingOrders === 0
+  const completionRate = createMemo(() =>
+    props.data.completedOrders + props.data.pendingOrders === 0
       ? 0
       : Math.round(
-          (data.completedOrders / (data.completedOrders + data.pendingOrders)) *
+          (props.data.completedOrders /
+            (props.data.completedOrders + props.data.pendingOrders)) *
             100,
-        );
+        ),
+  );
 
-  const summaryCards = [
+  const summaryCards = createMemo(() => [
     {
       label: t("dashboard.overview.products"),
-      value: data.productsCount,
-      detail: `${data.featuredProducts} featured`,
+      value: props.data.productsCount,
+      detail: `${props.data.featuredProducts} featured`,
       icon: Box,
     },
     {
       label: t("dashboard.overview.categories"),
-      value: data.categoriesCount,
-      detail: `${data.colorsCount} colors`,
+      value: props.data.categoriesCount,
+      detail: `${props.data.colorsCount} colors`,
       icon: Grid3X3,
     },
     {
       label: t("dashboard.overview.sizes"),
-      value: data.sizesCount,
-      detail: `${data.pendingOrders} pending`,
+      value: props.data.sizesCount,
+      detail: `${props.data.pendingOrders} pending`,
       icon: Ruler,
     },
     {
       label: t("dashboard.overview.featured"),
-      value: data.featuredProducts,
-      detail: `${data.completedOrders} completed`,
+      value: props.data.featuredProducts,
+      detail: `${props.data.completedOrders} completed`,
       icon: Star,
     },
-  ];
+  ]);
 
-  const catalogHealth = [
+  const catalogHealth = createMemo(() => [
     {
       label: t("dashboard.overview.products"),
-      value: data.productsCount,
+      value: props.data.productsCount,
       accent: "bg-slate-900",
     },
     {
       label: t("dashboard.overview.categories"),
-      value: data.categoriesCount,
+      value: props.data.categoriesCount,
       accent: "bg-slate-500",
     },
     {
       label: t("dashboard.overview.colors"),
-      value: data.colorsCount,
+      value: props.data.colorsCount,
       accent: "bg-slate-400",
     },
     {
       label: t("dashboard.overview.sizes"),
-      value: data.sizesCount,
+      value: props.data.sizesCount,
       accent: "bg-slate-300",
     },
-  ];
+  ]);
 
-  const maxCatalogValue = Math.max(
-    ...catalogHealth.map((item) => item.value),
-    1,
+  const maxCatalogValue = createMemo(() =>
+    Math.max(...catalogHealth().map((item) => item.value), 1),
   );
-  const revenueChartData = data.recentOrders
-    .slice()
-    .reverse()
-    .map((order) => ({
-      date: order.createdAt,
-      order: order.orderNumber,
-      revenue: order.amount,
-    }));
+  const revenueChartData = createMemo(() =>
+    props.data.recentOrders
+      .slice()
+      .reverse()
+      .map((order) => ({
+        date: order.createdAt,
+        order: order.orderNumber,
+        revenue: order.amount,
+      })),
+  );
 
-  return renderDashboardOverview({
-    t,
-    data,
-    completionRate,
-    summaryCards,
-    catalogHealth,
-    maxCatalogValue,
-    revenueChartData,
-  });
+  return (
+    <DashboardOverviewContent
+      t={t}
+      data={props.data}
+      completionRate={completionRate()}
+      summaryCards={summaryCards()}
+      catalogHealth={catalogHealth()}
+      maxCatalogValue={maxCatalogValue()}
+      revenueChartData={revenueChartData()}
+    />
+  );
 }
 
-function renderDashboardOverview({
-  t,
-  data,
-  completionRate,
-  summaryCards,
-  catalogHealth,
-  maxCatalogValue,
-  revenueChartData,
-}: {
+function DashboardOverviewContent(props: {
   t: ReturnType<typeof useI18n>["t"];
   data: DashboardOverviewData;
   completionRate: number;
@@ -167,154 +152,75 @@ function renderDashboardOverview({
 }) {
   return (
     <DashboardPageShell
-      title={t("dashboard.nav.dashboard")}
+      title={props.t("dashboard.nav.dashboard")}
       action={
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" className="h-10 gap-2 bg-card">
-            <CalendarDays className="size-4" />
+        <div class="flex flex-wrap items-center gap-2">
+          <Button variant="outline" class="h-10 gap-2 bg-card">
+            <CalendarDays class="size-4" />
             2026-05-01 - 2026-05-29
           </Button>
-          <Button className="h-10 gap-2">
-            <Download className="size-4" />
+          <Button class="h-10 gap-2">
+            <Download class="size-4" />
             Export
           </Button>
         </div>
       }
     >
-      <div className="space-y-5">
-        <section className="grid gap-5 xl:grid-cols-12">
-          <Card className="border-border/70 xl:col-span-7">
-            <CardHeader className="flex flex-row items-start justify-between gap-4">
-              <CardTitle>{t("dashboard.overview.revenue")}</CardTitle>
-              <div className="flex items-start gap-6 text-right">
+      <div class="space-y-5">
+        <section class="grid gap-5 xl:grid-cols-12">
+          <Card class="border-border/70 xl:col-span-7">
+            <CardHeader class="flex flex-row items-start justify-between gap-4">
+              <CardTitle>{props.t("dashboard.overview.revenue")}</CardTitle>
+              <div class="flex items-start gap-6 text-right">
                 <div>
-                  <div className="text-xs text-muted-foreground">
-                    Total revenue
-                  </div>
-                  <div className="mt-1 text-xl font-semibold tabular-nums">
-                    {formatPrice(data.totalRevenue)}
+                  <div class="text-xs text-muted-foreground">Total revenue</div>
+                  <div class="mt-1 text-xl font-semibold tabular-nums">
+                    {formatPrice(props.data.totalRevenue)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">
-                    Completion
-                  </div>
-                  <div className="mt-1 text-xl font-semibold tabular-nums">
-                    {completionRate}%
+                  <div class="text-xs text-muted-foreground">Completion</div>
+                  <div class="mt-1 text-xl font-semibold tabular-nums">
+                    {props.completionRate}%
                   </div>
                 </div>
               </div>
             </CardHeader>
             <CardContent>
-              {revenueChartData.length > 0 ? (
-                <ChartContainer
-                  config={revenueChartConfig}
-                  className="h-[280px] w-full"
-                >
-                  <AreaChart
-                    accessibilityLayer
-                    data={revenueChartData}
-                    margin={{ left: 0, right: 12, top: 8 }}
-                  >
-                    <defs>
-                      <linearGradient
-                        id="fillRevenue"
-                        x1="0"
-                        y1="0"
-                        x2="0"
-                        y2="1"
-                      >
-                        <stop
-                          offset="5%"
-                          stopColor="var(--color-revenue)"
-                          stopOpacity={0.35}
-                        />
-                        <stop
-                          offset="95%"
-                          stopColor="var(--color-revenue)"
-                          stopOpacity={0.03}
-                        />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid vertical={false} />
-                    <XAxis
-                      dataKey="date"
-                      tickLine={false}
-                      axisLine={false}
-                      tickMargin={10}
-                      tickFormatter={formatChartDate}
-                    />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      tickMargin={8}
-                      width={56}
-                      tickFormatter={formatCompactPrice}
-                    />
-                    <ChartTooltip
-                      cursor={false}
-                      content={
-                        <ChartTooltipContent
-                          indicator="line"
-                          labelFormatter={(_, payload) => {
-                            const point = payload[0]?.payload as
-                              | { date?: string; order?: string }
-                              | undefined;
-                            return point
-                              ? `${point.order} · ${formatChartDate(point.date ?? "")}`
-                              : null;
-                          }}
-                          formatter={(value) => (
-                            <div className="flex min-w-36 items-center justify-between gap-4">
-                              <span className="text-muted-foreground">
-                                Revenue
-                              </span>
-                              <span className="font-mono font-medium tabular-nums">
-                                {formatPrice(Number(value))}
-                              </span>
-                            </div>
-                          )}
-                        />
-                      }
-                    />
-                    <Area
-                      dataKey="revenue"
-                      type="natural"
-                      fill="url(#fillRevenue)"
-                      fillOpacity={1}
-                      stroke="var(--color-revenue)"
-                      strokeWidth={2}
-                    />
-                  </AreaChart>
-                </ChartContainer>
+              {props.revenueChartData.length > 0 ? (
+                <RevenueChart
+                  points={props.revenueChartData}
+                  formatDate={formatChartDate}
+                  formatAxis={formatCompactPrice}
+                />
               ) : (
-                <div className="flex h-[280px] items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
-                  {t("dashboard.overview.noOrders")}
+                <div class="flex h-[280px] items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground">
+                  {props.t("dashboard.overview.noOrders")}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          <div className="grid gap-5 sm:grid-cols-2 xl:col-span-5">
-            {summaryCards.map((card) => {
+          <div class="grid gap-5 sm:grid-cols-2 xl:col-span-5">
+            {props.summaryCards.map((card) => {
               const Icon = card.icon;
               return (
-                <Card key={card.label} className="border-border/70 bg-card">
-                  <CardContent className="p-5">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-2">
-                        <div className="text-sm text-muted-foreground">
+                <Card class="border-border/70 bg-card">
+                  <CardContent class="p-5">
+                    <div class="flex items-start justify-between gap-3">
+                      <div class="space-y-2">
+                        <div class="text-sm text-muted-foreground">
                           {card.label}
                         </div>
-                        <div className="text-3xl font-semibold tracking-tight">
+                        <div class="text-3xl font-semibold tracking-tight">
                           {card.value}
                         </div>
-                        <div className="text-xs text-muted-foreground">
+                        <div class="text-xs text-muted-foreground">
                           {card.detail}
                         </div>
                       </div>
-                      <div className="flex size-11 items-center justify-center rounded-lg bg-muted">
-                        <Icon className="size-5 text-foreground" />
+                      <div class="flex size-11 items-center justify-center rounded-lg bg-muted">
+                        <Icon class="size-5 text-foreground" />
                       </div>
                     </div>
                   </CardContent>
@@ -324,64 +230,64 @@ function renderDashboardOverview({
           </div>
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-12">
-          <Card className="border-border/70 xl:col-span-7">
+        <section class="grid gap-5 xl:grid-cols-12">
+          <Card class="border-border/70 xl:col-span-7">
             <CardHeader>
               <CardTitle>Total Revenue</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid gap-4 md:grid-cols-3">
+            <CardContent class="space-y-6">
+              <div class="grid gap-4 md:grid-cols-3">
                 <RevenueStat
                   label="Revenue"
-                  value={formatPrice(data.totalRevenue)}
+                  value={formatPrice(props.data.totalRevenue)}
                   tone="up"
                 />
                 <RevenueStat
                   label="Completed"
-                  value={String(data.completedOrders)}
+                  value={String(props.data.completedOrders)}
                   tone="neutral"
                 />
                 <RevenueStat
                   label="Pending"
-                  value={String(data.pendingOrders)}
-                  tone={data.pendingOrders > 0 ? "warn" : "up"}
+                  value={String(props.data.pendingOrders)}
+                  tone={props.data.pendingOrders > 0 ? "warn" : "up"}
                 />
               </div>
 
-              <div className="dashboard-subpanel space-y-4 p-4">
-                <div className="flex items-center justify-between gap-3">
+              <div class="dashboard-subpanel space-y-4 p-4">
+                <div class="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm font-medium">Catalog health</div>
-                    <div className="text-xs text-muted-foreground">
+                    <div class="text-sm font-medium">Catalog health</div>
+                    <div class="text-xs text-muted-foreground">
                       Relative size across your catalog dimensions
                     </div>
                   </div>
-                  <Badge variant="outline" className="bg-card">
-                    <Palette className="size-3" />
+                  <Badge variant="outline" class="bg-card">
+                    <Palette class="size-3" />
                     Live sync
                   </Badge>
                 </div>
-                <div className="space-y-4">
-                  {catalogHealth.map((item) => (
-                    <div key={item.label} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">
-                          {item.label}
-                        </span>
-                        <span className="font-medium text-foreground">
+                <div class="space-y-4">
+                  {props.catalogHealth.map((item) => (
+                    <div class="space-y-1.5">
+                      <div class="flex items-center justify-between text-sm">
+                        <span class="text-muted-foreground">{item.label}</span>
+                        <span class="font-medium text-foreground">
                           {item.value}
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-muted">
+                      <div class="h-2 rounded-full bg-muted">
                         <div
-                          className={cn(
+                          class={cn(
                             "h-full rounded-full transition-all",
                             item.accent,
                           )}
                           style={{
                             width: `${Math.max(
                               12,
-                              Math.round((item.value / maxCatalogValue) * 100),
+                              Math.round(
+                                (item.value / props.maxCatalogValue) * 100,
+                              ),
                             )}%`,
                           }}
                         />
@@ -393,86 +299,86 @@ function renderDashboardOverview({
             </CardContent>
           </Card>
 
-          <Card className="border-border/70 xl:col-span-5">
+          <Card class="border-border/70 xl:col-span-5">
             <CardHeader>
-              <CardTitle>{t("dashboard.overview.latestProducts")}</CardTitle>
+              <CardTitle>
+                {props.t("dashboard.overview.latestProducts")}
+              </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-3">
-              {data.latestProducts.map((product) => (
+            <CardContent class="space-y-3">
+              {props.data.latestProducts.map((product) => (
                 <Link
-                  key={product.id}
                   to="/dashboard/products/$id"
                   params={{ id: product.id }}
-                  className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-colors hover:bg-muted/20"
+                  class="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3 transition-colors hover:bg-muted/20"
                 >
-                  <div className="size-14 overflow-hidden rounded-xl border border-border/60 bg-muted/50">
+                  <div class="size-14 overflow-hidden rounded-xl border border-border/60 bg-muted/50">
                     {product.imageUrl ? (
                       <img
                         src={product.imageUrl}
                         alt={product.name}
-                        className="size-full object-cover"
+                        class="size-full object-cover"
                       />
                     ) : (
-                      <div className="flex size-full items-center justify-center text-xs font-medium text-muted-foreground">
+                      <div class="flex size-full items-center justify-center text-xs font-medium text-muted-foreground">
                         {product.name.slice(0, 1).toUpperCase()}
                       </div>
                     )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">{product.name}</div>
-                    <div className="mt-1 text-xs text-muted-foreground">
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate font-medium">{product.name}</div>
+                    <div class="mt-1 text-xs text-muted-foreground">
                       {product.categoryName}
                     </div>
                   </div>
-                  <ArrowRight className="size-4 text-muted-foreground" />
+                  <ArrowRight class="size-4 text-muted-foreground" />
                 </Link>
               ))}
-              {data.latestProducts.length === 0 ? (
-                <div className="dashboard-subpanel border-dashed! p-6 text-sm text-muted-foreground">
-                  {t("dashboard.overview.noProducts")}
+              {props.data.latestProducts.length === 0 ? (
+                <div class="dashboard-subpanel border-dashed! p-6 text-sm text-muted-foreground">
+                  {props.t("dashboard.overview.noProducts")}
                 </div>
               ) : null}
             </CardContent>
           </Card>
         </section>
 
-        <section className="grid gap-5 xl:grid-cols-12">
-          <Card className="border-border/70 xl:col-span-7">
+        <section class="grid gap-5 xl:grid-cols-12">
+          <Card class="border-border/70 xl:col-span-7">
             <CardHeader>
-              <div className="flex items-start justify-between gap-4">
+              <div class="flex items-start justify-between gap-4">
                 <div>
-                  <CardTitle>{t("dashboard.overview.recentOrders")}</CardTitle>
+                  <CardTitle>
+                    {props.t("dashboard.overview.recentOrders")}
+                  </CardTitle>
                 </div>
-                <Badge variant="outline" className="bg-card">
-                  {data.recentOrders.length} records
+                <Badge variant="outline" class="bg-card">
+                  {props.data.recentOrders.length} records
                 </Badge>
               </div>
             </CardHeader>
             <CardContent>
-              <div className="overflow-hidden rounded-xl border border-border/70">
+              <div class="overflow-hidden rounded-xl border border-border/70">
                 <Table>
-                  <TableHeader className="bg-muted/35">
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead className="px-4">Order</TableHead>
+                  <TableHeader class="bg-muted/35">
+                    <TableRow class="hover:bg-transparent">
+                      <TableHead class="px-4">Order</TableHead>
                       <TableHead>Customer</TableHead>
                       <TableHead>Amount</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {data.recentOrders.map((order) => (
-                      <TableRow
-                        key={order.id}
-                        className="bg-card hover:bg-muted/20"
-                      >
-                        <TableCell className="px-4 py-3.5">
-                          <div className="font-medium">{order.orderNumber}</div>
-                          <div className="text-xs text-muted-foreground">
+                    {props.data.recentOrders.map((order) => (
+                      <TableRow class="bg-card hover:bg-muted/20">
+                        <TableCell class="px-4 py-3.5">
+                          <div class="font-medium">{order.orderNumber}</div>
+                          <div class="text-xs text-muted-foreground">
                             {formatDate(order.createdAt)}
                           </div>
                         </TableCell>
-                        <TableCell className="py-3.5">
-                          <div className="flex items-center gap-3">
+                        <TableCell class="py-3.5">
+                          <div class="flex items-center gap-3">
                             <Avatar size="sm">
                               <AvatarImage
                                 src={`https://ui-avatars.com/api/?name=${encodeURIComponent(order.customerName)}&background=f3f4f6&color=111827`}
@@ -481,59 +387,59 @@ function renderDashboardOverview({
                                 {order.customerName.slice(0, 1).toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
-                            <div className="truncate">{order.customerName}</div>
+                            <div class="truncate">{order.customerName}</div>
                           </div>
                         </TableCell>
-                        <TableCell className="py-3.5 font-medium">
+                        <TableCell class="py-3.5 font-medium">
                           {formatPrice(order.amount)}
                         </TableCell>
-                        <TableCell className="py-3.5">
+                        <TableCell class="py-3.5">
                           <StatusBadge status={order.status} />
                         </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-                {data.recentOrders.length === 0 ? (
-                  <div className="p-6 text-sm text-muted-foreground">
-                    {t("dashboard.overview.noOrders")}
+                {props.data.recentOrders.length === 0 ? (
+                  <div class="p-6 text-sm text-muted-foreground">
+                    {props.t("dashboard.overview.noOrders")}
                   </div>
                 ) : null}
               </div>
             </CardContent>
           </Card>
 
-          <Card className="border-border/70 xl:col-span-5">
+          <Card class="border-border/70 xl:col-span-5">
             <CardHeader>
               <CardTitle>Workspace signals</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent class="space-y-4">
               <SignalRow
-                label={t("dashboard.overview.pendingOrders")}
-                value={`${data.pendingOrders} open`}
+                label={props.t("dashboard.overview.pendingOrders")}
+                value={`${props.data.pendingOrders} open`}
                 helper="Needs manual follow-up"
               />
               <SignalRow
                 label="Completed orders"
-                value={`${data.completedOrders} done`}
+                value={`${props.data.completedOrders} done`}
                 helper="Successfully processed"
               />
               <SignalRow
-                label={t("dashboard.overview.featured")}
-                value={`${data.featuredProducts} merchandised`}
+                label={props.t("dashboard.overview.featured")}
+                value={`${props.data.featuredProducts} merchandised`}
                 helper="Highlighted on storefront"
               />
               <SignalRow
-                label={t("dashboard.overview.categories")}
-                value={`${data.categoriesCount} groups`}
+                label={props.t("dashboard.overview.categories")}
+                value={`${props.data.categoriesCount} groups`}
                 helper="Catalog browsing structure"
               />
             </CardContent>
-            <CardFooter className="justify-between bg-muted/25">
-              <div className="text-sm text-muted-foreground">
+            <CardFooter class="justify-between bg-muted/25">
+              <div class="text-sm text-muted-foreground">
                 Keep your admin area focused and scannable.
               </div>
-              <Button variant="outline" size="sm" className="bg-card">
+              <Button variant="outline" size="sm" class="bg-card">
                 Review
               </Button>
             </CardFooter>

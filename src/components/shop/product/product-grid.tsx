@@ -13,23 +13,19 @@ export interface SimpleProduct {
   rating?: number;
   reviewCount?: number;
 }
-export function ProductGrid({
-  products,
-  className,
-}: {
+export function ProductGrid(props: {
   products: Array<SimpleProduct>;
-  className?: string;
+  class?: string;
 }) {
   return (
     <div
-      className={cn(
+      class={cn(
         "grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3",
-        className,
+        props.class,
       )}
     >
-      {products.map((product) => (
+      {props.products.map((product) => (
         <ProductCard
-          key={product.id}
           product={{ ...product, image: product.images[0] ?? null }}
         />
       ))}

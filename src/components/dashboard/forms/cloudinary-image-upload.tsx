@@ -1,5 +1,5 @@
-import { ImagePlus, LinkIcon, LoaderCircle, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ImagePlus, LinkIcon, LoaderCircle, Trash2 } from "@lucide/solid";
+import { createMemo, createSignal } from "solid-js";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,35 +88,31 @@ function createCloudinaryUploadWidget({
   );
 }
 
-export function CloudinaryImageUpload({
-  value,
-  onChange,
-  maxFiles = 1,
-  disabled,
-  imageAlt = "Uploaded image",
-  showPreview = true,
-}: CloudinaryImageUploadProps) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [urlInput, setUrlInput] = useState("");
-  const isSingle = maxFiles === 1;
+export function CloudinaryImageUpload(props: CloudinaryImageUploadProps) {
+  const [isLoading, setIsLoading] = createSignal(false);
+  const [urlInput, setUrlInput] = createSignal("");
+  const isSingle = createMemo(() => (props.maxFiles ?? 1) === 1);
   const isConfigured = hasCloudinaryConfig();
-  const hasReachedLimit = value.length >= maxFiles;
+  const hasReachedLimit = createMemo(
+    () => props.value.length >= (props.maxFiles ?? 1),
+  );
 
   function removeUrl(url: string) {
-    onChange(value.filter((item) => item !== url));
+    props.onChange(props.value.filter((item) => item !== url));
   }
 
   async function handleUpload() {
-    if (disabled || !isConfigured || (!isSingle && hasReachedLimit)) return;
+    if (props.disabled || !isConfigured || (!isSingle() && hasReachedLimit()))
+      return;
 
     setIsLoading(true);
     await loadCloudinaryScript()
       .then(() => {
         createCloudinaryUploadWidget({
-          isSingle,
-          maxFiles,
-          value,
-          onChange,
+          isSingle: isSingle(),
+          maxFiles: props.maxFiles ?? 1,
+          value: props.value,
+          onChange: props.onChange,
         }).open();
       })
       .catch((error: unknown) => {
@@ -130,73 +126,70 @@ export function CloudinaryImageUpload({
   }
 
   return (
-    <div className="space-y-4">
-      {showPreview && value.length > 0 ? (
+    <div class="space-y-4">
+      {(props.showPreview ?? true) && props.value.length > 0 ? (
         <div
-          className={cn(
+          class={cn(
             "grid gap-3",
-            isSingle ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3",
+            isSingle() ? "grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3",
           )}
         >
-          {value.map((url) => (
-            <div
-              key={url}
-              className="group relative overflow-hidden rounded-md border border-border/70 bg-muted"
-            >
-              <div className={cn(isSingle ? "aspect-[21/9]" : "aspect-video")}>
+          {props.value.map((url) => (
+            <div class="group relative overflow-hidden rounded-md border border-border/70 bg-muted">
+              <div class={cn(isSingle() ? "aspect-[21/9]" : "aspect-video")}>
                 <img
                   src={url}
-                  alt={imageAlt}
-                  className="size-full object-cover"
+                  alt={props.imageAlt ?? "Uploaded image"}
+                  class="size-full object-cover"
                 />
               </div>
               <Button
                 type="button"
                 variant="destructive"
                 size="icon-sm"
-                className="absolute right-2 top-2"
+                class="absolute right-2 top-2"
                 onClick={() => removeUrl(url)}
-                disabled={disabled}
+                disabled={props.disabled}
               >
-                <Trash2 className="size-4" />
+                <Trash2 class="size-4" />
               </Button>
             </div>
           ))}
         </div>
       ) : null}
 
-      <div className="dashboard-subpanel grid gap-3 p-3">
-        <div className="flex flex-col gap-2 sm:flex-row">
+      <div class="dashboard-subpanel grid gap-3 p-3">
+        <div class="flex flex-col gap-2 sm:flex-row">
           <Button
             type="button"
             variant="outline"
-            className="gap-2"
+            class="gap-2"
             onClick={handleUpload}
             disabled={
-              disabled ||
+              props.disabled ||
               !isConfigured ||
-              isLoading ||
-              (!isSingle && hasReachedLimit)
+              isLoading() ||
+              (!isSingle() && hasReachedLimit())
             }
           >
-            {isLoading ? (
-              <LoaderCircle className="size-4 animate-spin" />
+            {isLoading() ? (
+              <LoaderCircle class="size-4 animate-spin" />
             ) : (
-              <ImagePlus className="size-4" />
+              <ImagePlus class="size-4" />
             )}
             Upload
           </Button>
 
-          <div className="flex min-w-0 flex-1 gap-2">
-            <div className="relative min-w-0 flex-1">
-              <LinkIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <div class="flex min-w-0 flex-1 gap-2">
+            <div class="relative min-w-0 flex-1">
+              <LinkIcon class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="url"
-                value={urlInput}
-                onChange={(event) => setUrlInput(event.target.value)}
+                value={urlInput()}
+                onInput={(event) => setUrlInput(event.target.value)}
                 placeholder="https://example.com/image.png"
-                className="pl-9"
-                disabled={disabled || (!isSingle && hasReachedLimit)}
+                class="pl-9"
+                disabled={props.disabled || (!isSingle() && hasReachedLimit())}
               />
             </div>
             <Button
@@ -204,16 +197,18 @@ export function CloudinaryImageUpload({
               variant="secondary"
               onClick={() => {
                 addImageUrl({
-                  url: urlInput,
-                  isSingle,
-                  value,
-                  maxFiles,
-                  onChange,
+                  url: urlInput(),
+                  isSingle: isSingle(),
+                  value: props.value,
+                  maxFiles: props.maxFiles ?? 1,
+                  onChange: props.onChange,
                 });
                 setUrlInput("");
               }}
               disabled={
-                disabled || !urlInput.trim() || (!isSingle && hasReachedLimit)
+                props.disabled ||
+                !urlInput().trim() ||
+                (!isSingle() && hasReachedLimit())
               }
             >
               Add
@@ -222,7 +217,7 @@ export function CloudinaryImageUpload({
         </div>
 
         {!isConfigured ? (
-          <p className="text-xs text-muted-foreground">
+          <p class="text-xs text-muted-foreground">
             Set VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET to
             enable uploads. Manual URLs still work.
           </p>

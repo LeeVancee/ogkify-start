@@ -1,7 +1,7 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link, useLocation } from "@tanstack/react-router";
-import { Menu, Search, ShoppingBag, X } from "lucide-react";
-import { useState } from "react";
+import { Menu, Search, ShoppingBag, X } from "@lucide/solid";
+import { useQuery } from "@tanstack/solid-query";
+import { Link, useLocation } from "@tanstack/solid-router";
+import { createSignal } from "solid-js";
 
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { CartSheet } from "@/components/shop/cart-sheet";
@@ -13,106 +13,101 @@ import { cn } from "@/lib/utils";
 import { DropDown } from "../DropDown";
 
 export default function Header() {
-  const pathname = useLocation().pathname;
+  const location = useLocation();
+  const pathname = () => location().pathname;
   const { t } = useI18n();
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const { data: cartData } = useSuspenseQuery(shopCartQueryOptions());
+  const [isMenuOpen, setIsMenuOpen] = createSignal(false);
+  const [isCartOpen, setIsCartOpen] = createSignal(false);
+  const cartDataQuery = useQuery(() => shopCartQueryOptions());
   const navigation = [
-    { name: t("shop.header.allProducts"), href: "/products", search: {} },
+    { labelKey: "shop.header.allProducts", href: "/products", search: {} },
     {
-      name: t("shop.home.newArrivals"),
+      labelKey: "shop.home.newArrivals",
       href: "/products",
       search: { sort: "newest" },
     },
     {
-      name: t("shop.footer.featured"),
+      labelKey: "shop.footer.featured",
       href: "/products",
       search: { featured: true },
     },
   ] as const;
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-border bg-background">
-        <div className="shop-shell">
-          <div className="flex h-20 items-center justify-between gap-5">
-            <div className="flex items-center gap-3 sm:gap-12">
+      <header class="sticky top-0 z-40 border-b border-border bg-background">
+        <div class="shop-shell">
+          <div class="flex h-20 items-center justify-between gap-5">
+            <div class="flex items-center gap-3 sm:gap-12">
               <Button
                 variant="ghost"
                 size="icon"
-                className="-ml-2 sm:hidden"
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                class="-ml-2 sm:hidden"
+                onClick={() => setIsMenuOpen(!isMenuOpen())}
                 aria-label={t("shop.header.toggleMenu")}
-                aria-expanded={isMenuOpen}
+                aria-expanded={isMenuOpen() ? "true" : "false"}
               >
-                {isMenuOpen ? (
-                  <X className="size-5" />
-                ) : (
-                  <Menu className="size-5" />
-                )}
+                {isMenuOpen() ? <X class="size-5" /> : <Menu class="size-5" />}
               </Button>
-              <Link to="/" className="store-wordmark" aria-label="OGKIFY 首頁">
+              <Link to="/" class="store-wordmark" aria-label="OGKIFY 首頁">
                 ogkify
               </Link>
               <nav
                 aria-label={t("shop.footer.shop")}
-                className="hidden items-center gap-7 sm:flex"
+                class="hidden items-center gap-7 sm:flex"
               >
                 {navigation.map((item, index) => (
                   <Link
-                    key={item.name}
                     to={item.href}
                     search={item.search}
-                    className={cn(
+                    class={cn(
                       "py-3 text-[13px] transition-colors hover:text-foreground",
-                      pathname === item.href && index === 0
+                      pathname() === item.href && index === 0
                         ? "text-foreground"
                         : "text-muted-foreground",
                     )}
                   >
-                    {item.name}
+                    {t(item.labelKey)}
                   </Link>
                 ))}
               </nav>
             </div>
-            <div className="flex items-center gap-1 sm:gap-3">
-              <div className="hidden lg:block">
+            <div class="flex items-center gap-1 sm:gap-3">
+              <div class="hidden lg:block">
                 <LanguageSwitcher shop />
               </div>
               <Link
                 to="/search"
                 search={{}}
-                className="flex size-9 items-center justify-center transition-colors hover:bg-muted"
+                class="flex size-9 items-center justify-center transition-colors hover:bg-muted"
                 aria-label={t("shop.header.search")}
               >
-                <Search className="size-[19px]" strokeWidth={1.5} />
+                <Search class="size-[19px]" strokeWidth={1.5} />
               </Link>
               <DropDown />
               <Button
                 variant="ghost"
-                className="gap-2 px-2"
+                class="gap-2 px-2"
                 onClick={() => setIsCartOpen(true)}
                 aria-label={t("shop.header.cart")}
-                aria-expanded={isCartOpen}
+                aria-expanded={isCartOpen() ? "true" : "false"}
               >
-                <ShoppingBag className="size-[19px]" strokeWidth={1.5} />
-                <span className="text-xs tabular-nums">
-                  ({cartData.totalItems})
+                <ShoppingBag class="size-[19px]" strokeWidth={1.5} />
+                <span class="text-xs tabular-nums">
+                  ({cartDataQuery.data.totalItems})
                 </span>
               </Button>
             </div>
           </div>
-          {isMenuOpen && (
-            <nav className="space-y-1 border-t border-border py-4 sm:hidden">
+          {isMenuOpen() && (
+            <nav class="space-y-1 border-t border-border py-4 sm:hidden">
               {navigation.map((item) => (
                 <Link
-                  key={item.name}
                   to={item.href}
                   search={item.search}
                   onClick={() => setIsMenuOpen(false)}
-                  className="block px-2 py-3 text-sm hover:bg-muted"
+                  class="block px-2 py-3 text-sm hover:bg-muted"
                 >
-                  {item.name}
+                  {t(item.labelKey)}
                 </Link>
               ))}
               <LanguageSwitcher shop />
@@ -121,10 +116,10 @@ export default function Header() {
         </div>
       </header>
       <CartSheet
-        cartData={cartData}
+        cartData={cartDataQuery.data}
         isLoading={false}
         isError={false}
-        open={isCartOpen}
+        open={isCartOpen()}
         onOpenChange={setIsCartOpen}
       />
     </>

@@ -10,38 +10,38 @@ interface ProductTabsProps {
   product: Product;
 }
 
-export function ProductTabs({ product }: ProductTabsProps) {
+export function ProductTabs(props: ProductTabsProps) {
   const { t } = useI18n();
 
   return (
     <Tabs
       id="product-details"
       defaultValue="details"
-      className="mt-10 scroll-mt-28"
+      class="mt-10 scroll-mt-28"
     >
-      <TabsList className="h-auto w-full justify-start gap-6 rounded-none border-b border-border bg-transparent p-0">
+      <TabsList class="h-auto w-full justify-start gap-6 rounded-none border-b border-border bg-transparent p-0">
         <TabsTrigger
           value="details"
-          className="rounded-none border-b-2 border-transparent px-0 pb-3 text-sm data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+          class="rounded-none border-b-2 border-transparent px-0 pb-3 text-sm data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
         >
           {t("shop.productDetail.details")}
         </TabsTrigger>
         <TabsTrigger
           value="notes"
-          className="rounded-none border-b-2 border-transparent px-0 pb-3 text-sm data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+          class="rounded-none border-b-2 border-transparent px-0 pb-3 text-sm data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
         >
           {t("shop.productDetail.notes")}
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="details" className="pt-5">
-        <p className="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
-          {product.description}
+      <TabsContent value="details" class="pt-5">
+        <p class="whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+          {props.product.description}
         </p>
       </TabsContent>
-      <TabsContent value="notes" className="pt-5">
-        <div className="space-y-3 text-sm text-muted-foreground">
+      <TabsContent value="notes" class="pt-5">
+        <div class="space-y-3 text-sm text-muted-foreground">
           <p>
-            {t("shop.productDetail.category")}: {product.category}
+            {t("shop.productDetail.category")}: {props.product.category}
           </p>
           <p>{t("shop.productDetail.optionsNote")}</p>
           <p>{t("shop.productDetail.fulfillmentNote")}</p>

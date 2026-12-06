@@ -1,4 +1,4 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createServerFn } from "@tanstack/solid-start";
 
 import type { DashboardOverviewData } from "@/lib/admin/types";
 

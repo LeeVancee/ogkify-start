@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { Outlet, createFileRoute, redirect } from "@tanstack/solid-router";
 
 import { DashboardHeader } from "@/components/dashboard/layout/header";
 import { DashboardSidebar } from "@/components/dashboard/layout/sidebar";
@@ -24,10 +24,10 @@ export const Route = createFileRoute("/dashboard")({
 
 function RouteComponent() {
   return (
-    <SidebarProvider className="dashboard-theme bg-sidebar">
+    <SidebarProvider class="dashboard-theme bg-sidebar">
       <DashboardSidebar />
-      <div className="h-svh w-full overflow-hidden bg-[color:var(--color-sidebar)] lg:p-2">
-        <div className="flex h-full w-full flex-col items-stretch justify-start overflow-hidden border border-border/60 bg-background lg:rounded-xl">
+      <div class="h-svh w-full overflow-hidden bg-[color:var(--color-sidebar)] lg:p-2">
+        <div class="flex h-full w-full flex-col items-stretch justify-start overflow-hidden border border-border/60 bg-background lg:rounded-xl">
           <DashboardHeader />
           <Outlet />
         </div>

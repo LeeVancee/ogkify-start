@@ -1,5 +1,6 @@
-import { Link, useLocation } from "@tanstack/react-router";
-import { Search } from "lucide-react";
+import { Search } from "@lucide/solid";
+import { Link, useLocation } from "@tanstack/solid-router";
+import { createMemo } from "solid-js";
 
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { Input } from "@/components/ui/input";
@@ -24,35 +25,35 @@ function currentTitleKey(pathname: string) {
 }
 
 export function DashboardHeader() {
-  const { pathname } = useLocation();
+  const pathnameRoute = useLocation();
   const { t } = useI18n();
-  const title = t(currentTitleKey(pathname));
+  const title = createMemo(() => t(currentTitleKey(pathnameRoute().pathname)));
 
   return (
-    <header className="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-border/60 bg-card/95 px-3 py-3 backdrop-blur sm:gap-3 sm:px-7">
-      <SidebarTrigger className="-ml-1 sm:-ml-2" />
+    <header class="sticky top-0 z-10 flex w-full items-center gap-2 border-b border-border/60 bg-card/95 px-3 py-3 backdrop-blur sm:gap-3 sm:px-7">
+      <SidebarTrigger class="-ml-1 sm:-ml-2" />
 
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-semibold tracking-tight">
-          {title}
+      <div class="min-w-0 flex-1">
+        <div class="truncate text-sm font-semibold tracking-tight">
+          {title()}
         </div>
-        <div className="mt-0.5 hidden truncate text-[11px] text-muted-foreground sm:block">
-          <Link to="/dashboard" className="hover:text-foreground">
+        <div class="mt-0.5 hidden truncate text-[11px] text-muted-foreground sm:block">
+          <Link to="/dashboard" class="hover:text-foreground">
             {t("dashboard.nav.dashboard")}
           </Link>
-          {pathname !== "/dashboard" ? ` / ${title}` : ""}
+          {pathnameRoute().pathname !== "/dashboard" ? ` / ${title()}` : ""}
         </div>
       </div>
 
-      <div className="relative hidden w-full max-w-xs md:block">
-        <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+      <div class="relative hidden w-full max-w-xs md:block">
+        <Search class="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           placeholder={t("dashboard.shell.searchPlaceholder")}
-          className="h-9 border-border/70 bg-background/60 pl-9 shadow-none placeholder:text-muted-foreground/70"
+          class="h-9 border-border/70 bg-background/60 pl-9 shadow-none placeholder:text-muted-foreground/70"
         />
       </div>
 
-      <div className="flex items-center gap-1">
+      <div class="flex items-center gap-1">
         <LanguageSwitcher dashboard />
         <DashboardUserDropdown />
       </div>

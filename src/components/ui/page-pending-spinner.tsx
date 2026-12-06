@@ -1,30 +1,29 @@
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "@lucide/solid";
 
 import { cn } from "@/lib/utils";
 
 interface PagePendingSpinnerProps {
-  className?: string;
+  class?: string;
   label?: string;
 }
 
-export function PagePendingSpinner({
-  className,
-  label = "Loading",
-}: PagePendingSpinnerProps) {
+export function PagePendingSpinner(props: PagePendingSpinnerProps) {
   return (
     <output
-      className={cn(
+      class={cn(
         "flex min-h-80 w-full flex-1 items-center justify-center p-6",
-        className,
+        props.class,
       )}
       aria-live="polite"
-      aria-label={label}
+      aria-label={props.label ?? "Loading"}
     >
-      <div className="flex flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-5 shadow-sm">
-        <div className="flex size-11 items-center justify-center rounded-full bg-muted">
-          <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
+      <div class="flex flex-col items-center gap-3 rounded-2xl border bg-card px-6 py-5 shadow-sm">
+        <div class="flex size-11 items-center justify-center rounded-full bg-muted">
+          <LoaderCircle class="size-5 animate-spin text-muted-foreground" />
         </div>
-        <div className="text-sm font-medium text-muted-foreground">{label}</div>
+        <div class="text-sm font-medium text-muted-foreground">
+          {props.label ?? "Loading"}
+        </div>
       </div>
     </output>
   );

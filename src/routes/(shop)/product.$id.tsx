@@ -1,6 +1,6 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "@lucide/solid";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute, Link } from "@tanstack/solid-router";
 
 import { ProductGrid } from "@/components/shop/product/product-grid";
 import { ProductInfo } from "@/components/shop/product/product-info";
@@ -34,41 +34,46 @@ async function addToCartAdapter(formData: FormData) {
 
 function RouteComponent() {
   const { t } = useI18n();
-  const { id } = Route.useParams();
-  const { data: product } = useSuspenseQuery(shopProductQueryOptions(id));
-  const { data: relatedProducts } = useSuspenseQuery(
-    shopRelatedProductsQueryOptions(product.id, product.categoryId),
+  const idRoute = Route.useParams();
+  const productQuery = useQuery(() => shopProductQueryOptions(idRoute().id));
+  const relatedProductsQuery = useQuery(() =>
+    shopRelatedProductsQueryOptions(
+      productQuery.data.id,
+      productQuery.data.categoryId,
+    ),
   );
 
   return (
-    <div className="shop-shell py-8 sm:py-12">
+    <div class="shop-shell py-8 sm:py-12">
       <Link
         to="/products"
-        className="mb-8 inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-slate-900"
+        class="mb-8 inline-flex items-center gap-1.5 text-sm text-slate-500 transition-colors hover:text-slate-900"
       >
-        <ChevronLeft className="h-4 w-4" />{" "}
-        {t("shop.productDetail.backToProducts")}
+        <ChevronLeft class="h-4 w-4" /> {t("shop.productDetail.backToProducts")}
       </Link>
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
-        <ProductInfo product={product} addToCartAction={addToCartAdapter} />
+      <div class="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+        <ProductInfo
+          product={productQuery.data}
+          addToCartAction={addToCartAdapter}
+        />
       </div>
 
-      <ProductTabs product={product} />
+      <ProductTabs product={productQuery.data} />
 
-      {relatedProducts.length > 0 ? (
-        <div className="mt-20 border-t border-slate-100 pt-16">
-          <div className="mb-10">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">
+      {relatedProductsQuery.data.length > 0 ? (
+        <div class="mt-20 border-t border-slate-100 pt-16">
+          <div class="mb-10">
+            <p class="mb-1 text-xs font-semibold uppercase tracking-[0.25em] text-slate-400">
               {t("shop.productDetail.youMayAlsoLike")}
             </p>
-            <h2 className="text-3xl font-light tracking-tight text-slate-900">
+            <h2 class="text-3xl font-light tracking-tight text-slate-900">
               {t("shop.productDetail.relatedProducts")}
             </h2>
           </div>
           <ProductGrid
-            products={relatedProducts}
-            className="xl:grid-cols-4 xl:gap-6"
+            products={relatedProductsQuery.data}
+            class="xl:grid-cols-4 xl:gap-6"
           />
         </div>
       ) : null}

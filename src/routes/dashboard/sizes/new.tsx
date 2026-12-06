@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { ResourceForm } from "@/components/dashboard/resource/resource-form";
 import { useI18n } from "@/lib/i18n";

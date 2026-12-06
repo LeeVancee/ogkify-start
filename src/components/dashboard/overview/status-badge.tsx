@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge(props: { status: string }) {
   const styles = {
     PENDING: "border-amber-200/70 bg-amber-50/70 text-amber-700",
     PAID: "border-slate-200 bg-slate-50 text-slate-700",
@@ -10,13 +10,13 @@ export function StatusBadge({ status }: { status: string }) {
 
   return (
     <span
-      className={cn(
+      class={cn(
         "dashboard-status",
-        styles[status as keyof typeof styles] ??
+        styles[props.status as keyof typeof styles] ??
           "border-border bg-muted text-muted-foreground",
       )}
     >
-      {status.toLowerCase()}
+      {props.status.toLowerCase()}
     </span>
   );
 }

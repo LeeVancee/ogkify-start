@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { ProductForm } from "@/components/dashboard/product/product-form";
 import { PagePendingSpinner } from "@/components/ui/page-pending-spinner";
@@ -23,21 +23,21 @@ export const Route = createFileRoute("/dashboard/products/$id")({
 });
 
 function RouteComponent() {
-  const { id } = Route.useParams();
+  const idRoute = Route.useParams();
   const { t } = useI18n();
-  const { data: product } = useSuspenseQuery(adminProductQueryOptions(id));
-  const { data: formData } = useSuspenseQuery(
-    adminProductFormDataQueryOptions(),
-  );
+  const productQuery = useQuery(() => adminProductQueryOptions(idRoute().id));
+  const formDataQuery = useQuery(() => adminProductFormDataQueryOptions());
 
   return (
     <ProductForm
       title={t("dashboard.forms.editProduct")}
-      initialValues={productToFormValues(product)}
-      categories={formData.categories}
-      colors={formData.colors}
-      sizes={formData.sizes}
-      save={(values) => saveAdminProduct({ data: { id: product.id, values } })}
+      initialValues={productToFormValues(productQuery.data)}
+      categories={formDataQuery.data.categories}
+      colors={formDataQuery.data.colors}
+      sizes={formDataQuery.data.sizes}
+      save={(values) =>
+        saveAdminProduct({ data: { id: productQuery.data.id, values } })
+      }
     />
   );
 }

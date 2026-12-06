@@ -1,6 +1,7 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import type { JSX } from "@solidjs/web";
+import { createLink } from "@tanstack/solid-router";
 import { cva, type VariantProps } from "class-variance-authority";
-import { isValidElement } from "react";
+import { omit } from "solid-js";
 
 import { cn } from "@/lib/utils";
 
@@ -41,27 +42,31 @@ const buttonVariants = cva(
   },
 );
 
-function Button({
-  className,
-  variant = "default",
-  size = "default",
-  render,
-  nativeButton,
-  ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  const shouldUseNativeButton =
-    nativeButton ??
-    (isValidElement(render) ? render.type === "button" : render === undefined);
+type Styling = VariantProps<typeof buttonVariants>;
 
+export function Button(props: JSX.IntrinsicElements["button"] & Styling) {
   return (
-    <ButtonPrimitive
+    <button
+      type="button"
+      {...omit(props, "class", "variant", "size")}
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      render={render}
-      nativeButton={shouldUseNativeButton}
-      {...props}
+      class={cn(
+        buttonVariants({ variant: props.variant, size: props.size }),
+        props.class,
+      )}
     />
   );
 }
 
-export { Button };
+export const ButtonLink = createLink(
+  (props: JSX.IntrinsicElements["a"] & Styling) => (
+    <a
+      {...omit(props, "class", "variant", "size")}
+      data-slot="button"
+      class={cn(
+        buttonVariants({ variant: props.variant, size: props.size }),
+        props.class,
+      )}
+    />
+  ),
+);

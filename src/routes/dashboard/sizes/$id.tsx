@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { ResourceForm } from "@/components/dashboard/resource/resource-form";
 import { PagePendingSpinner } from "@/components/ui/page-pending-spinner";
@@ -15,17 +15,19 @@ export const Route = createFileRoute("/dashboard/sizes/$id")({
 });
 
 function RouteComponent() {
-  const { id } = Route.useParams();
+  const idRoute = Route.useParams();
   const { t } = useI18n();
-  const { data: size } = useSuspenseQuery(adminSizeQueryOptions(id));
+  const sizeQuery = useQuery(() => adminSizeQueryOptions(idRoute().id));
 
   return (
     <ResourceForm
       title={t("dashboard.forms.editSize")}
       backHref="/dashboard/sizes"
       fields={["name", "value"]}
-      initialValues={{ name: size.name, value: size.value }}
-      save={(values) => saveAdminSize({ data: { id: size.id, values } })}
+      initialValues={{ name: sizeQuery.data.name, value: sizeQuery.data.value }}
+      save={(values) =>
+        saveAdminSize({ data: { id: sizeQuery.data.id, values } })
+      }
     />
   );
 }

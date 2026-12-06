@@ -1,5 +1,5 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/solid-query";
+import { createFileRoute } from "@tanstack/solid-router";
 
 import { ResourceForm } from "@/components/dashboard/resource/resource-form";
 import { PagePendingSpinner } from "@/components/ui/page-pending-spinner";
@@ -15,18 +15,21 @@ export const Route = createFileRoute("/dashboard/categories/$id")({
 });
 
 function RouteComponent() {
-  const { id } = Route.useParams();
+  const idRoute = Route.useParams();
   const { t } = useI18n();
-  const { data: category } = useSuspenseQuery(adminCategoryQueryOptions(id));
+  const categoryQuery = useQuery(() => adminCategoryQueryOptions(idRoute().id));
 
   return (
     <ResourceForm
       title={t("dashboard.forms.editCategory")}
       backHref="/dashboard/categories"
       fields={["name", "imageUrl"]}
-      initialValues={{ name: category.name, imageUrl: category.imageUrl ?? "" }}
+      initialValues={{
+        name: categoryQuery.data.name,
+        imageUrl: categoryQuery.data.imageUrl ?? "",
+      }}
       save={(values) =>
-        saveAdminCategory({ data: { id: category.id, values } })
+        saveAdminCategory({ data: { id: categoryQuery.data.id, values } })
       }
     />
   );
