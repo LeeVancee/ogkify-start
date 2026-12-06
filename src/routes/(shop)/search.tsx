@@ -1,4 +1,6 @@
-import { ArrowRight, Search, X } from "@lucide/solid";
+import ArrowRight from "@lucide/solid/icons/arrow-right";
+import Search from "@lucide/solid/icons/search";
+import X from "@lucide/solid/icons/x";
 import { useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/solid-router";
 import { createSignal, For, Loading } from "solid-js";

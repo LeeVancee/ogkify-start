@@ -1,4 +1,6 @@
-import { Edit3, Plus, Trash2 } from "@lucide/solid";
+import Edit3 from "@lucide/solid/icons/pen-line";
+import Plus from "@lucide/solid/icons/plus";
+import Trash2 from "@lucide/solid/icons/trash";
 import { useQueryClient } from "@tanstack/solid-query";
 import { createMemo, createSignal } from "solid-js";
 

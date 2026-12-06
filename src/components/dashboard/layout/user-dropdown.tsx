@@ -1,4 +1,6 @@
-import { LogOut, Settings, Store } from "@lucide/solid";
+import LogOut from "@lucide/solid/icons/log-out";
+import Settings from "@lucide/solid/icons/settings";
+import Store from "@lucide/solid/icons/store";
 import { useQueryClient } from "@tanstack/solid-query";
 import { Link, useRouter } from "@tanstack/solid-router";
 import { Show } from "solid-js";

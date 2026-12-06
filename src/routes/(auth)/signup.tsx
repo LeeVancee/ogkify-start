@@ -1,4 +1,7 @@
-import { LoaderCircle, Lock, Mail, User } from "@lucide/solid";
+import LoaderCircle from "@lucide/solid/icons/loader-circle";
+import Lock from "@lucide/solid/icons/lock";
+import Mail from "@lucide/solid/icons/mail";
+import User from "@lucide/solid/icons/user";
 import { useQueryClient } from "@tanstack/solid-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";

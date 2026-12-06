@@ -1,4 +1,4 @@
-import { ShieldCheck } from "@lucide/solid";
+import ShieldCheck from "@lucide/solid/icons/shield-check";
 
 import { useI18n } from "@/lib/i18n";
 

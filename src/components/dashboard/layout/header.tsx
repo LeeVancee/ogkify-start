@@ -1,4 +1,4 @@
-import { Search } from "@lucide/solid";
+import Search from "@lucide/solid/icons/search";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { createMemo } from "solid-js";
 

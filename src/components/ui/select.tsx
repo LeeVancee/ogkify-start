@@ -1,4 +1,5 @@
-import { Check, ChevronDown } from "@lucide/solid";
+import Check from "@lucide/solid/icons/check";
+import ChevronDown from "@lucide/solid/icons/chevron-down";
 import type { ComponentProps } from "@solidjs/web";
 import {
   SelectContent as SdkSelectContent,

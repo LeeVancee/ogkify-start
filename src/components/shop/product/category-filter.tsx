@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "@lucide/solid";
+import ArrowUpRight from "@lucide/solid/icons/arrow-up-right";
 
 import { useI18n } from "@/lib/i18n";
 import type { Category } from "@/lib/types";

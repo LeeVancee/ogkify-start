@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight } from "@lucide/solid";
+import ChevronLeft from "@lucide/solid/icons/chevron-left";
+import ChevronRight from "@lucide/solid/icons/chevron-right";
 import { useNavigate } from "@tanstack/solid-router";
 import { createMemo, Loading, Show } from "solid-js";
 

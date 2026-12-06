@@ -1,4 +1,5 @@
-import { CheckCircle, Loader2 } from "@lucide/solid";
+import CheckCircle from "@lucide/solid/icons/circle-check-big";
+import Loader2 from "@lucide/solid/icons/loader-circle";
 import { useQueryClient, useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link, redirect } from "@tanstack/solid-router";
 import { createMemo, createEffect, Match, Switch } from "solid-js";

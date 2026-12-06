@@ -1,11 +1,9 @@
-import {
-  AlertCircle,
-  LoaderCircle,
-  Lock,
-  Save,
-  Shield,
-  User,
-} from "@lucide/solid";
+import AlertCircle from "@lucide/solid/icons/circle-exclamation-point";
+import LoaderCircle from "@lucide/solid/icons/loader-circle";
+import Lock from "@lucide/solid/icons/lock";
+import Save from "@lucide/solid/icons/save";
+import Shield from "@lucide/solid/icons/shield";
+import User from "@lucide/solid/icons/user";
 import type { JSX } from "@solidjs/web";
 import { useQueryClient } from "@tanstack/solid-query";
 import { useRouter } from "@tanstack/solid-router";

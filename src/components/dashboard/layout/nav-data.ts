@@ -1,12 +1,10 @@
-import {
-  Box,
-  Grid3X3,
-  LayoutDashboard,
-  Palette,
-  Ruler,
-  Settings,
-  ShoppingCart,
-} from "@lucide/solid";
+import Box from "@lucide/solid/icons/box";
+import Grid3X3 from "@lucide/solid/icons/grid-3x3";
+import LayoutDashboard from "@lucide/solid/icons/layout-dashboard";
+import Palette from "@lucide/solid/icons/palette";
+import Ruler from "@lucide/solid/icons/ruler";
+import Settings from "@lucide/solid/icons/settings";
+import ShoppingCart from "@lucide/solid/icons/shopping-cart";
 
 export const dashboardNav = [
   {

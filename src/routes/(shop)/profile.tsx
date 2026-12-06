@@ -1,4 +1,5 @@
-import { Loader2, User } from "@lucide/solid";
+import Loader2 from "@lucide/solid/icons/loader-circle";
+import User from "@lucide/solid/icons/user";
 import { useMutation, useQueryClient } from "@tanstack/solid-query";
 import { createFileRoute, redirect, useRouter } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";

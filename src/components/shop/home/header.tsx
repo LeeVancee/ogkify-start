@@ -1,4 +1,7 @@
-import { Menu, Search, ShoppingBag, X } from "@lucide/solid";
+import Menu from "@lucide/solid/icons/menu";
+import Search from "@lucide/solid/icons/search";
+import ShoppingBag from "@lucide/solid/icons/shopping-bag";
+import X from "@lucide/solid/icons/x";
 import { useQuery } from "@tanstack/solid-query";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";

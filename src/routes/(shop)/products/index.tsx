@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from "@lucide/solid";
+import SlidersHorizontal from "@lucide/solid/icons/sliders-horizontal";
 import { useQuery } from "@tanstack/solid-query";
 import { createFileRoute, useRouter } from "@tanstack/solid-router";
 import { createMemo, createSignal } from "solid-js";

@@ -1,4 +1,4 @@
-import { ArrowUpRight } from "@lucide/solid";
+import ArrowUpRight from "@lucide/solid/icons/arrow-up-right";
 import { Link } from "@tanstack/solid-router";
 
 import { useI18n } from "@/lib/i18n";

@@ -1,4 +1,5 @@
-import { ArrowRight, ShoppingBag } from "@lucide/solid";
+import ArrowRight from "@lucide/solid/icons/arrow-right";
+import ShoppingBag from "@lucide/solid/icons/shopping-bag";
 import { Link } from "@tanstack/solid-router";
 import { createMemo } from "solid-js";
 

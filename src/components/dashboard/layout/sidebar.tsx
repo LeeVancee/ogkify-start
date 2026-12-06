@@ -1,4 +1,4 @@
-import { Circle } from "@lucide/solid";
+import Circle from "@lucide/solid/icons/circle";
 import { Link, useLocation } from "@tanstack/solid-router";
 import { createMemo } from "solid-js";
 

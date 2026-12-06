@@ -1,4 +1,7 @@
-import { ImagePlus, LinkIcon, LoaderCircle, Trash2 } from "@lucide/solid";
+import ImagePlus from "@lucide/solid/icons/image-plus";
+import LinkIcon from "@lucide/solid/icons/link";
+import LoaderCircle from "@lucide/solid/icons/loader-circle";
+import Trash2 from "@lucide/solid/icons/trash";
 import { createMemo, createSignal } from "solid-js";
 
 import { Button } from "@/components/ui/button";

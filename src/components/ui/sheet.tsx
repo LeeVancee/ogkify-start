@@ -1,4 +1,4 @@
-import { X } from "@lucide/solid";
+import X from "@lucide/solid/icons/x";
 import type { ComponentProps, JSX } from "@solidjs/web";
 import {
   DialogContent,

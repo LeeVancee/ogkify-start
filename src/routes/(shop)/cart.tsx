@@ -1,4 +1,5 @@
-import { ArrowLeft, ShoppingBag } from "@lucide/solid";
+import ArrowLeft from "@lucide/solid/icons/arrow-left";
+import ShoppingBag from "@lucide/solid/icons/shopping-bag";
 import { useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import { createMemo, Match, Switch } from "solid-js";

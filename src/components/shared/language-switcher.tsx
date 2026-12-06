@@ -1,4 +1,4 @@
-import { Languages } from "@lucide/solid";
+import Languages from "@lucide/solid/icons/languages";
 import { SelectTrigger } from "@ui-sdk/solid/select";
 import { For } from "solid-js";
 

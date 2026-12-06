@@ -1,10 +1,8 @@
-import {
-  Filter,
-  MoreHorizontal,
-  RefreshCcw,
-  Search,
-  SlidersHorizontal,
-} from "@lucide/solid";
+import MoreHorizontal from "@lucide/solid/icons/ellipsis";
+import Filter from "@lucide/solid/icons/funnel";
+import RefreshCcw from "@lucide/solid/icons/refresh-ccw";
+import Search from "@lucide/solid/icons/search";
+import SlidersHorizontal from "@lucide/solid/icons/sliders-horizontal";
 import { useQueryClient } from "@tanstack/solid-query";
 import { createMemo, createSignal } from "solid-js";
 

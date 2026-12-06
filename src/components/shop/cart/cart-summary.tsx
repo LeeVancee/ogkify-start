@@ -1,4 +1,5 @@
-import { ArrowRight, Loader2 } from "@lucide/solid";
+import ArrowRight from "@lucide/solid/icons/arrow-right";
+import Loader2 from "@lucide/solid/icons/loader-circle";
 import { createMemo } from "solid-js";
 
 import { useI18n } from "@/lib/i18n";

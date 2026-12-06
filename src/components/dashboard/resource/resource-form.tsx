@@ -1,4 +1,5 @@
-import { ArrowLeft, Save } from "@lucide/solid";
+import ArrowLeft from "@lucide/solid/icons/arrow-left";
+import Save from "@lucide/solid/icons/save";
 import type { JSX } from "@solidjs/web";
 import { useQueryClient } from "@tanstack/solid-query";
 import { useRouter } from "@tanstack/solid-router";

@@ -1,4 +1,6 @@
-import { ArrowLeft, Loader2, LockKeyhole } from "@lucide/solid";
+import ArrowLeft from "@lucide/solid/icons/arrow-left";
+import Loader2 from "@lucide/solid/icons/loader-circle";
+import LockKeyhole from "@lucide/solid/icons/lock-keyhole";
 import { loadStripe } from "@stripe/stripe-js";
 import { useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link, redirect } from "@tanstack/solid-router";

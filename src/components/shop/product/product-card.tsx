@@ -1,4 +1,5 @@
-import { ArrowUpRight, ImageOff } from "@lucide/solid";
+import ArrowUpRight from "@lucide/solid/icons/arrow-up-right";
+import ImageOff from "@lucide/solid/icons/image-off";
 import { Link } from "@tanstack/solid-router";
 
 import { formatPrice } from "@/lib/utils";

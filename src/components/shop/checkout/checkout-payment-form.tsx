@@ -1,4 +1,6 @@
-import { ArrowRight, Loader2, LockKeyhole } from "@lucide/solid";
+import ArrowRight from "@lucide/solid/icons/arrow-right";
+import Loader2 from "@lucide/solid/icons/loader-circle";
+import LockKeyhole from "@lucide/solid/icons/lock-keyhole";
 import type {
   Stripe,
   StripeElements,

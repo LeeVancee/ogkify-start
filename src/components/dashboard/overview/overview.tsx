@@ -1,13 +1,11 @@
-import {
-  ArrowRight,
-  Box,
-  CalendarDays,
-  Download,
-  Grid3X3,
-  Palette,
-  Ruler,
-  Star,
-} from "@lucide/solid";
+import ArrowRight from "@lucide/solid/icons/arrow-right";
+import Box from "@lucide/solid/icons/box";
+import CalendarDays from "@lucide/solid/icons/calendar-days";
+import Download from "@lucide/solid/icons/download";
+import Grid3X3 from "@lucide/solid/icons/grid-3x3";
+import Palette from "@lucide/solid/icons/palette";
+import Ruler from "@lucide/solid/icons/ruler";
+import Star from "@lucide/solid/icons/star";
 import { Link } from "@tanstack/solid-router";
 import { createMemo } from "solid-js";
 

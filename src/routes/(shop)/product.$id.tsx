@@ -1,4 +1,4 @@
-import { ChevronLeft } from "@lucide/solid";
+import ChevronLeft from "@lucide/solid/icons/chevron-left";
 import { useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 

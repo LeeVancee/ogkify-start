@@ -1,4 +1,4 @@
-import { Loader2 } from "@lucide/solid";
+import Loader2 from "@lucide/solid/icons/loader-circle";
 import { useNavigate } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
 import { toast } from "solid-sonner";

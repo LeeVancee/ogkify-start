@@ -1,4 +1,7 @@
-import { LayoutDashboard, LogOut, ShoppingBag, User } from "@lucide/solid";
+import LayoutDashboard from "@lucide/solid/icons/layout-dashboard";
+import LogOut from "@lucide/solid/icons/log-out";
+import ShoppingBag from "@lucide/solid/icons/shopping-bag";
+import User from "@lucide/solid/icons/user";
 import { useQueryClient } from "@tanstack/solid-query";
 import { useNavigate } from "@tanstack/solid-router";
 import { createSignal, onSettled, Show } from "solid-js";

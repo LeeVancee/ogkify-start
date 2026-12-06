@@ -1,4 +1,6 @@
-import { Minus, Plus, X } from "@lucide/solid";
+import Minus from "@lucide/solid/icons/minus";
+import Plus from "@lucide/solid/icons/plus";
+import X from "@lucide/solid/icons/x";
 import { useMutation, useQueryClient } from "@tanstack/solid-query";
 import { Link, useNavigate } from "@tanstack/solid-router";
 import { createMemo } from "solid-js";

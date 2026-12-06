@@ -1,4 +1,4 @@
-import { ArrowRight } from "@lucide/solid";
+import ArrowRight from "@lucide/solid/icons/arrow-right";
 import { type JSX } from "@solidjs/web";
 import { Link } from "@tanstack/solid-router";
 

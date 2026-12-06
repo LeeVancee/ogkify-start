@@ -1,11 +1,9 @@
-import {
-  CheckCircle,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Package,
-  ShoppingBag,
-} from "@lucide/solid";
+import ChevronDown from "@lucide/solid/icons/chevron-down";
+import ChevronUp from "@lucide/solid/icons/chevron-up";
+import CheckCircle from "@lucide/solid/icons/circle-check-big";
+import Clock from "@lucide/solid/icons/clock";
+import Package from "@lucide/solid/icons/package";
+import ShoppingBag from "@lucide/solid/icons/shopping-bag";
 import { useQueryClient, useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link, redirect } from "@tanstack/solid-router";
 import { createMemo, createSignal, Match, Switch } from "solid-js";

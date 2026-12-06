@@ -1,4 +1,4 @@
-import { ArrowLeft } from "@lucide/solid";
+import ArrowLeft from "@lucide/solid/icons/arrow-left";
 import {
   createFileRoute,
   Link,

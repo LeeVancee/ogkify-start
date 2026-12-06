@@ -1,4 +1,6 @@
-import { ArrowRight, ArrowUpRight, ChevronDown } from "@lucide/solid";
+import ArrowRight from "@lucide/solid/icons/arrow-right";
+import ArrowUpRight from "@lucide/solid/icons/arrow-up-right";
+import ChevronDown from "@lucide/solid/icons/chevron-down";
 import { useQuery } from "@tanstack/solid-query";
 import { createFileRoute, Link } from "@tanstack/solid-router";
 import { createMemo, createSignal } from "solid-js";

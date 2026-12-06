@@ -1,4 +1,4 @@
-import { PanelLeft } from "@lucide/solid";
+import PanelLeft from "@lucide/solid/icons/panel-left";
 import type { JSX } from "@solidjs/web";
 import {
   createContext,

@@ -1,4 +1,5 @@
-import { Minus, Plus } from "@lucide/solid";
+import Minus from "@lucide/solid/icons/minus";
+import Plus from "@lucide/solid/icons/plus";
 import { useQueryClient } from "@tanstack/solid-query";
 import { useNavigate } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
