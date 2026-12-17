@@ -10,13 +10,12 @@ interface CheckoutOrder {
   totalAmount: number;
   items: Array<{
     id: string;
-    productId: string;
     productName: string;
     quantity: number;
     price: number;
     imageUrl: string;
     color: { name: string; value: string } | null;
-    size: { name: string; value: string } | null;
+    edition: { name: string; value: string } | null;
   }>;
 }
 
@@ -53,15 +52,11 @@ export function OrderSnapshot(props: { order: CheckoutOrder }) {
               class="h-24 w-20 shrink-0 bg-background object-cover"
             />
             <div class="min-w-0 flex-1">
-              <Link
-                to="/product/$id"
-                params={{ id: item.productId }}
-                class="block text-sm font-medium leading-5 text-foreground transition-colors hover:text-muted-foreground"
-              >
+              <span class="block text-sm font-medium leading-5 text-foreground">
                 {item.productName}
-              </Link>
+              </span>
               <p class="mt-1 text-xs text-slate-400">
-                {[item.color?.name, item.size?.value]
+                {[item.color?.name, item.edition?.value]
                   .filter(Boolean)
                   .join(" / ")}
               </p>

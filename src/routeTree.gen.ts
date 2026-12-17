@@ -33,14 +33,14 @@ import { Route as DashboardCategoriesNewRouteImport } from './routes/dashboard/c
 import { Route as DashboardColorsIndexRouteImport } from './routes/dashboard/colors/index'
 import { Route as DashboardColorsIdRouteImport } from './routes/dashboard/colors/$id'
 import { Route as DashboardColorsNewRouteImport } from './routes/dashboard/colors/new'
+import { Route as DashboardEditionsIndexRouteImport } from './routes/dashboard/editions/index'
+import { Route as DashboardEditionsIdRouteImport } from './routes/dashboard/editions/$id'
+import { Route as DashboardEditionsNewRouteImport } from './routes/dashboard/editions/new'
 import { Route as DashboardOrdersIndexRouteImport } from './routes/dashboard/orders/index'
 import { Route as DashboardProductsIndexRouteImport } from './routes/dashboard/products/index'
 import { Route as DashboardProductsIdRouteImport } from './routes/dashboard/products/$id'
 import { Route as DashboardProductsNewRouteImport } from './routes/dashboard/products/new'
 import { Route as DashboardSettingsIndexRouteImport } from './routes/dashboard/settings/index'
-import { Route as DashboardSizesIndexRouteImport } from './routes/dashboard/sizes/index'
-import { Route as DashboardSizesIdRouteImport } from './routes/dashboard/sizes/$id'
-import { Route as DashboardSizesNewRouteImport } from './routes/dashboard/sizes/new'
 
 const authRouteRoute = authRouteRouteImport.update({
   id: '/(auth)',
@@ -161,6 +161,21 @@ const DashboardColorsNewRoute = DashboardColorsNewRouteImport.update({
   path: '/colors/new',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
+const DashboardEditionsIndexRoute = DashboardEditionsIndexRouteImport.update({
+  id: '/editions/',
+  path: '/editions/',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardEditionsIdRoute = DashboardEditionsIdRouteImport.update({
+  id: '/editions/$id',
+  path: '/editions/$id',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
+const DashboardEditionsNewRoute = DashboardEditionsNewRouteImport.update({
+  id: '/editions/new',
+  path: '/editions/new',
+  getParentRoute: () => DashboardRouteRoute,
+} as any)
 const DashboardOrdersIndexRoute = DashboardOrdersIndexRouteImport.update({
   id: '/orders/',
   path: '/orders/',
@@ -186,21 +201,6 @@ const DashboardSettingsIndexRoute = DashboardSettingsIndexRouteImport.update({
   path: '/settings/',
   getParentRoute: () => DashboardRouteRoute,
 } as any)
-const DashboardSizesIndexRoute = DashboardSizesIndexRouteImport.update({
-  id: '/sizes/',
-  path: '/sizes/',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-const DashboardSizesIdRoute = DashboardSizesIdRouteImport.update({
-  id: '/sizes/$id',
-  path: '/sizes/$id',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
-const DashboardSizesNewRoute = DashboardSizesNewRouteImport.update({
-  id: '/sizes/new',
-  path: '/sizes/new',
-  getParentRoute: () => DashboardRouteRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof shopIndexRoute
@@ -221,18 +221,18 @@ export interface FileRoutesByFullPath {
   '/dashboard/categories/new': typeof DashboardCategoriesNewRoute
   '/dashboard/colors/$id': typeof DashboardColorsIdRoute
   '/dashboard/colors/new': typeof DashboardColorsNewRoute
+  '/dashboard/editions/$id': typeof DashboardEditionsIdRoute
+  '/dashboard/editions/new': typeof DashboardEditionsNewRoute
   '/dashboard/products/$id': typeof DashboardProductsIdRoute
   '/dashboard/products/new': typeof DashboardProductsNewRoute
-  '/dashboard/sizes/$id': typeof DashboardSizesIdRoute
-  '/dashboard/sizes/new': typeof DashboardSizesNewRoute
   '/checkout/': typeof shopCheckoutIndexRoute
   '/products/': typeof shopProductsIndexRoute
   '/dashboard/categories/': typeof DashboardCategoriesIndexRoute
   '/dashboard/colors/': typeof DashboardColorsIndexRoute
+  '/dashboard/editions/': typeof DashboardEditionsIndexRoute
   '/dashboard/orders/': typeof DashboardOrdersIndexRoute
   '/dashboard/products/': typeof DashboardProductsIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
-  '/dashboard/sizes/': typeof DashboardSizesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof shopIndexRoute
@@ -251,18 +251,18 @@ export interface FileRoutesByTo {
   '/dashboard/categories/new': typeof DashboardCategoriesNewRoute
   '/dashboard/colors/$id': typeof DashboardColorsIdRoute
   '/dashboard/colors/new': typeof DashboardColorsNewRoute
+  '/dashboard/editions/$id': typeof DashboardEditionsIdRoute
+  '/dashboard/editions/new': typeof DashboardEditionsNewRoute
   '/dashboard/products/$id': typeof DashboardProductsIdRoute
   '/dashboard/products/new': typeof DashboardProductsNewRoute
-  '/dashboard/sizes/$id': typeof DashboardSizesIdRoute
-  '/dashboard/sizes/new': typeof DashboardSizesNewRoute
   '/checkout': typeof shopCheckoutIndexRoute
   '/products': typeof shopProductsIndexRoute
   '/dashboard/categories': typeof DashboardCategoriesIndexRoute
   '/dashboard/colors': typeof DashboardColorsIndexRoute
+  '/dashboard/editions': typeof DashboardEditionsIndexRoute
   '/dashboard/orders': typeof DashboardOrdersIndexRoute
   '/dashboard/products': typeof DashboardProductsIndexRoute
   '/dashboard/settings': typeof DashboardSettingsIndexRoute
-  '/dashboard/sizes': typeof DashboardSizesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -286,18 +286,18 @@ export interface FileRoutesById {
   '/dashboard/categories/new': typeof DashboardCategoriesNewRoute
   '/dashboard/colors/$id': typeof DashboardColorsIdRoute
   '/dashboard/colors/new': typeof DashboardColorsNewRoute
+  '/dashboard/editions/$id': typeof DashboardEditionsIdRoute
+  '/dashboard/editions/new': typeof DashboardEditionsNewRoute
   '/dashboard/products/$id': typeof DashboardProductsIdRoute
   '/dashboard/products/new': typeof DashboardProductsNewRoute
-  '/dashboard/sizes/$id': typeof DashboardSizesIdRoute
-  '/dashboard/sizes/new': typeof DashboardSizesNewRoute
   '/(shop)/checkout/': typeof shopCheckoutIndexRoute
   '/(shop)/products/': typeof shopProductsIndexRoute
   '/dashboard/categories/': typeof DashboardCategoriesIndexRoute
   '/dashboard/colors/': typeof DashboardColorsIndexRoute
+  '/dashboard/editions/': typeof DashboardEditionsIndexRoute
   '/dashboard/orders/': typeof DashboardOrdersIndexRoute
   '/dashboard/products/': typeof DashboardProductsIndexRoute
   '/dashboard/settings/': typeof DashboardSettingsIndexRoute
-  '/dashboard/sizes/': typeof DashboardSizesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -320,18 +320,18 @@ export interface FileRouteTypes {
     | '/dashboard/categories/new'
     | '/dashboard/colors/$id'
     | '/dashboard/colors/new'
+    | '/dashboard/editions/$id'
+    | '/dashboard/editions/new'
     | '/dashboard/products/$id'
     | '/dashboard/products/new'
-    | '/dashboard/sizes/$id'
-    | '/dashboard/sizes/new'
     | '/checkout/'
     | '/products/'
     | '/dashboard/categories/'
     | '/dashboard/colors/'
+    | '/dashboard/editions/'
     | '/dashboard/orders/'
     | '/dashboard/products/'
     | '/dashboard/settings/'
-    | '/dashboard/sizes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -350,18 +350,18 @@ export interface FileRouteTypes {
     | '/dashboard/categories/new'
     | '/dashboard/colors/$id'
     | '/dashboard/colors/new'
+    | '/dashboard/editions/$id'
+    | '/dashboard/editions/new'
     | '/dashboard/products/$id'
     | '/dashboard/products/new'
-    | '/dashboard/sizes/$id'
-    | '/dashboard/sizes/new'
     | '/checkout'
     | '/products'
     | '/dashboard/categories'
     | '/dashboard/colors'
+    | '/dashboard/editions'
     | '/dashboard/orders'
     | '/dashboard/products'
     | '/dashboard/settings'
-    | '/dashboard/sizes'
   id:
     | '__root__'
     | '/(auth)'
@@ -384,18 +384,18 @@ export interface FileRouteTypes {
     | '/dashboard/categories/new'
     | '/dashboard/colors/$id'
     | '/dashboard/colors/new'
+    | '/dashboard/editions/$id'
+    | '/dashboard/editions/new'
     | '/dashboard/products/$id'
     | '/dashboard/products/new'
-    | '/dashboard/sizes/$id'
-    | '/dashboard/sizes/new'
     | '/(shop)/checkout/'
     | '/(shop)/products/'
     | '/dashboard/categories/'
     | '/dashboard/colors/'
+    | '/dashboard/editions/'
     | '/dashboard/orders/'
     | '/dashboard/products/'
     | '/dashboard/settings/'
-    | '/dashboard/sizes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -576,6 +576,27 @@ declare module '@tanstack/solid-router' {
       preLoaderRoute: typeof DashboardColorsNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
+    '/dashboard/editions/': {
+      id: '/dashboard/editions/'
+      path: '/editions'
+      fullPath: '/dashboard/editions/'
+      preLoaderRoute: typeof DashboardEditionsIndexRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/editions/$id': {
+      id: '/dashboard/editions/$id'
+      path: '/editions/$id'
+      fullPath: '/dashboard/editions/$id'
+      preLoaderRoute: typeof DashboardEditionsIdRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
+    '/dashboard/editions/new': {
+      id: '/dashboard/editions/new'
+      path: '/editions/new'
+      fullPath: '/dashboard/editions/new'
+      preLoaderRoute: typeof DashboardEditionsNewRouteImport
+      parentRoute: typeof DashboardRouteRoute
+    }
     '/dashboard/orders/': {
       id: '/dashboard/orders/'
       path: '/orders'
@@ -609,27 +630,6 @@ declare module '@tanstack/solid-router' {
       path: '/settings'
       fullPath: '/dashboard/settings/'
       preLoaderRoute: typeof DashboardSettingsIndexRouteImport
-      parentRoute: typeof DashboardRouteRoute
-    }
-    '/dashboard/sizes/': {
-      id: '/dashboard/sizes/'
-      path: '/sizes'
-      fullPath: '/dashboard/sizes/'
-      preLoaderRoute: typeof DashboardSizesIndexRouteImport
-      parentRoute: typeof DashboardRouteRoute
-    }
-    '/dashboard/sizes/$id': {
-      id: '/dashboard/sizes/$id'
-      path: '/sizes/$id'
-      fullPath: '/dashboard/sizes/$id'
-      preLoaderRoute: typeof DashboardSizesIdRouteImport
-      parentRoute: typeof DashboardRouteRoute
-    }
-    '/dashboard/sizes/new': {
-      id: '/dashboard/sizes/new'
-      path: '/sizes/new'
-      fullPath: '/dashboard/sizes/new'
-      preLoaderRoute: typeof DashboardSizesNewRouteImport
       parentRoute: typeof DashboardRouteRoute
     }
   }
@@ -694,16 +694,16 @@ interface DashboardRouteRouteChildren {
   DashboardCategoriesNewRoute: typeof DashboardCategoriesNewRoute
   DashboardColorsIdRoute: typeof DashboardColorsIdRoute
   DashboardColorsNewRoute: typeof DashboardColorsNewRoute
+  DashboardEditionsIdRoute: typeof DashboardEditionsIdRoute
+  DashboardEditionsNewRoute: typeof DashboardEditionsNewRoute
   DashboardProductsIdRoute: typeof DashboardProductsIdRoute
   DashboardProductsNewRoute: typeof DashboardProductsNewRoute
-  DashboardSizesIdRoute: typeof DashboardSizesIdRoute
-  DashboardSizesNewRoute: typeof DashboardSizesNewRoute
   DashboardCategoriesIndexRoute: typeof DashboardCategoriesIndexRoute
   DashboardColorsIndexRoute: typeof DashboardColorsIndexRoute
+  DashboardEditionsIndexRoute: typeof DashboardEditionsIndexRoute
   DashboardOrdersIndexRoute: typeof DashboardOrdersIndexRoute
   DashboardProductsIndexRoute: typeof DashboardProductsIndexRoute
   DashboardSettingsIndexRoute: typeof DashboardSettingsIndexRoute
-  DashboardSizesIndexRoute: typeof DashboardSizesIndexRoute
 }
 
 const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
@@ -712,16 +712,16 @@ const DashboardRouteRouteChildren: DashboardRouteRouteChildren = {
   DashboardCategoriesNewRoute: DashboardCategoriesNewRoute,
   DashboardColorsIdRoute: DashboardColorsIdRoute,
   DashboardColorsNewRoute: DashboardColorsNewRoute,
+  DashboardEditionsIdRoute: DashboardEditionsIdRoute,
+  DashboardEditionsNewRoute: DashboardEditionsNewRoute,
   DashboardProductsIdRoute: DashboardProductsIdRoute,
   DashboardProductsNewRoute: DashboardProductsNewRoute,
-  DashboardSizesIdRoute: DashboardSizesIdRoute,
-  DashboardSizesNewRoute: DashboardSizesNewRoute,
   DashboardCategoriesIndexRoute: DashboardCategoriesIndexRoute,
   DashboardColorsIndexRoute: DashboardColorsIndexRoute,
+  DashboardEditionsIndexRoute: DashboardEditionsIndexRoute,
   DashboardOrdersIndexRoute: DashboardOrdersIndexRoute,
   DashboardProductsIndexRoute: DashboardProductsIndexRoute,
   DashboardSettingsIndexRoute: DashboardSettingsIndexRoute,
-  DashboardSizesIndexRoute: DashboardSizesIndexRoute,
 }
 
 const DashboardRouteRouteWithChildren = DashboardRouteRoute._addFileChildren(

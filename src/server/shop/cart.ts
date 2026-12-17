@@ -1,158 +1,74 @@
 import { createServerFn } from "@tanstack/solid-start";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
 import { cartItems, carts } from "@/db/schema";
+import { fromUsdCents, MAX_CART_QUANTITY } from "@/lib/commerce";
 
 import { getSession } from "../getSession";
 import { createCheckoutOrderPayment } from "../order-payment";
 
-export interface CartItemData {
-  productId: string;
-  quantity: number;
-  colorId?: string;
-  sizeId?: string;
-}
-
-const MAX_CART_ITEM_QUANTITY = 99;
 const cartItemInputSchema = z.object({
-  productId: z.uuid(),
-  quantity: z.number().int().min(1).max(MAX_CART_ITEM_QUANTITY),
-  colorId: z.uuid().optional(),
-  sizeId: z.uuid().optional(),
+  variantId: z.uuid(),
+  quantity: z.coerce.number().int().min(1).max(MAX_CART_QUANTITY),
 });
 const cartItemIdSchema = z.uuid();
 const updateCartQuantitySchema = z.object({
   cartItemId: z.uuid(),
-  quantity: z.number().int().min(1).max(MAX_CART_ITEM_QUANTITY),
+  quantity: z.number().int().min(1).max(MAX_CART_QUANTITY),
 });
 
-const addToCart = createServerFn({ method: "POST" })
-  .validator((data: CartItemData) => cartItemInputSchema.parse(data))
+export const handleAddToCartFormAction = createServerFn({ method: "POST" })
+  .validator((formData: FormData) =>
+    cartItemInputSchema.parse({
+      variantId: formData.get("variantId"),
+      quantity: formData.get("quantity"),
+    }),
+  )
   .handler(async ({ data }) => {
     const session = await getSession();
-
     if (!session?.user.id) {
-      console.error("add to cart failed: user not logged in");
       return { error: "user not logged in, please login", success: false };
     }
-
-    const product = await db.query.products.findFirst({
-      where: { id: data.productId, isArchived: false },
-      with: { colors: true, sizes: true },
+    const userId = session.user.id;
+    const variant = await db.query.productVariants.findFirst({
+      where: { id: data.variantId, isActive: true },
+      with: { product: { columns: { isArchived: true } } },
     });
-
-    if (!product) {
-      console.error("add to cart failed: product not found", data.productId);
-      return { error: "product not found", success: false };
-    }
-
-    if (
-      (product.colors.length > 0 && !data.colorId) ||
-      (data.colorId &&
-        !product.colors.some((option) => option.colorId === data.colorId)) ||
-      (product.sizes.length > 0 && !data.sizeId) ||
-      (data.sizeId &&
-        !product.sizes.some((option) => option.sizeId === data.sizeId))
-    ) {
+    if (!variant || variant.product.isArchived) {
       return { success: false, error: "Please select a valid product option" };
     }
 
-    let cart = await db.query.carts.findFirst({
-      where: { userId: session.user.id },
-    });
+    await db
+      .insert(carts)
+      .values({ userId })
+      .onConflictDoNothing({ target: carts.userId });
+    const cart = await db.query.carts.findFirst({ where: { userId } });
+    if (!cart) throw new Error("Cart could not be created");
 
-    if (!cart) {
-      console.log("user has no cart, create new cart");
-      const [newCart] = await db
-        .insert(carts)
-        .values({
-          userId: session.user.id,
-        })
-        .returning();
-      cart = newCart;
-    }
-
-    const existingItem = await db.query.cartItems.findFirst({
-      where: {
+    const nextQuantity = sql`${cartItems.quantity} + ${data.quantity}`;
+    const [addedItem] = await db
+      .insert(cartItems)
+      .values({
         cartId: cart.id,
-        productId: data.productId,
-        colorId: data.colorId ?? { isNull: true },
-        sizeId: data.sizeId ?? { isNull: true },
-      },
-    });
-
-    if (existingItem) {
-      console.log("cart already has this product, update quantity");
-      const nextQuantity = existingItem.quantity + data.quantity;
-      if (nextQuantity > MAX_CART_ITEM_QUANTITY) {
-        return {
-          error: `quantity cannot exceed ${MAX_CART_ITEM_QUANTITY}`,
-          success: false,
-        };
-      }
-      await db
-        .update(cartItems)
-        .set({ quantity: nextQuantity })
-        .where(eq(cartItems.id, existingItem.id));
-    } else {
-      console.log("add new product to cart");
-      await db.insert(cartItems).values({
-        cartId: cart.id,
-        productId: data.productId,
+        variantId: variant.id,
         quantity: data.quantity,
-        colorId: data.colorId !== undefined ? data.colorId : null,
-        sizeId: data.sizeId !== undefined ? data.sizeId : null,
-      });
-    }
+      })
+      .onConflictDoUpdate({
+        target: [cartItems.cartId, cartItems.variantId],
+        set: { quantity: nextQuantity, updatedAt: new Date() },
+        setWhere: sql`${nextQuantity} <= ${MAX_CART_QUANTITY}`,
+      })
+      .returning({ id: cartItems.id });
 
+    if (!addedItem) {
+      return {
+        success: false,
+        error: `quantity cannot exceed ${MAX_CART_QUANTITY}`,
+      };
+    }
     return { success: true, message: "product added to cart" };
-  });
-
-export const handleAddToCartFormAction = createServerFn({ method: "POST" })
-  .validator((formData: FormData) => {
-    if (!(formData instanceof FormData)) {
-      throw new Error("Invalid form data");
-    }
-
-    const productId = formData.get("productId");
-    const quantityValue = formData.get("quantity");
-    const colorIdValue = formData.get("colorId");
-    const sizeIdValue = formData.get("sizeId");
-
-    if (typeof productId !== "string" || productId.length === 0) {
-      throw new Error("Product ID is required");
-    }
-
-    if (typeof quantityValue !== "string" || quantityValue.length === 0) {
-      throw new Error("Quantity is required");
-    }
-
-    const quantity = Number(quantityValue);
-
-    if (Number.isNaN(quantity)) {
-      throw new Error("Quantity must be a valid integer");
-    }
-
-    const colorId =
-      typeof colorIdValue === "string" && colorIdValue.length > 0
-        ? colorIdValue
-        : undefined;
-    const sizeId =
-      typeof sizeIdValue === "string" && sizeIdValue.length > 0
-        ? sizeIdValue
-        : undefined;
-
-    return cartItemInputSchema.parse({
-      productId,
-      quantity,
-      colorId,
-      sizeId,
-    });
-  })
-  .handler(async ({ data }) => {
-    return addToCart({ data });
   });
 
 export const getUserCart = createServerFn().handler(async () => {
@@ -167,13 +83,15 @@ export const getUserCart = createServerFn().handler(async () => {
     with: {
       items: {
         with: {
-          product: {
+          variant: {
             with: {
-              images: true,
+              product: {
+                with: { images: { orderBy: { position: "asc" }, limit: 1 } },
+              },
+              color: true,
+              edition: true,
             },
           },
-          color: true,
-          size: true,
         },
       },
     },
@@ -183,19 +101,19 @@ export const getUserCart = createServerFn().handler(async () => {
     return { items: [], totalItems: 0 };
   }
 
-  const formattedItems = cart.items.map((item) => ({
-    id: item.id,
-    productId: item.productId,
-    name: item.product.name,
-    price: item.product.price,
-    quantity: item.quantity,
-    image: item.product.images[0]?.url ?? "/product-placeholder.svg",
-    colorId: item.colorId,
-    colorName: item.color ? item.color.name : null,
-    colorValue: item.color ? item.color.value : null,
-    sizeId: item.sizeId,
-    sizeName: item.size ? item.size.name : null,
-    sizeValue: item.size ? item.size.value : null,
+  const formattedItems = cart.items.map(({ id, variant, quantity }) => ({
+    id,
+    productId: variant.productId,
+    name: variant.product.name,
+    price: fromUsdCents(variant.product.priceCents),
+    quantity,
+    image: variant.product.images[0]?.url ?? "/product-placeholder.svg",
+    colorId: variant.colorId,
+    colorName: variant.color?.name ?? null,
+    colorValue: variant.color?.value ?? null,
+    editionId: variant.editionId,
+    editionName: variant.edition?.name ?? null,
+    editionValue: variant.edition?.value ?? null,
   }));
 
   return {
@@ -259,7 +177,7 @@ export const updateCartItemQuantity = createServerFn({ method: "POST" })
 
     await db
       .update(cartItems)
-      .set({ quantity })
+      .set({ quantity, updatedAt: new Date() })
       .where(eq(cartItems.id, cartItemId));
 
     return { success: true, message: "cart updated" };

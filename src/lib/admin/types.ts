@@ -1,4 +1,4 @@
-export type OrderStatus = "PENDING" | "PAID" | "COMPLETED" | "CANCELLED";
+export type OrderStatus = "PENDING" | "PROCESSING" | "COMPLETED" | "CANCELLED";
 export type PaymentStatus = "UNPAID" | "PAID" | "REFUNDED" | "FAILED";
 
 export interface AdminOption {
@@ -16,8 +16,7 @@ export interface AdminProductFormValues {
   description: string;
   price: string;
   categoryId: string;
-  colorIds: string[];
-  sizeIds: string[];
+  variants: Array<{ colorId: string | null; editionId: string | null }>;
   images: string[];
   isFeatured: boolean;
   isArchived: boolean;
@@ -30,7 +29,7 @@ export interface AdminProductListItem {
   price: number;
   categoryName: string;
   colors: AdminColorOption[];
-  sizes: AdminOption[];
+  editions: AdminOption[];
   imageUrl: string | null;
   imageCount: number;
   isFeatured: boolean;
@@ -65,7 +64,7 @@ export interface AdminOrderListItem {
     quantity: number;
     price: number;
     color: string | null;
-    size: string | null;
+    edition: string | null;
   }>;
 }
 
@@ -73,7 +72,7 @@ export interface DashboardOverviewData {
   productsCount: number;
   categoriesCount: number;
   colorsCount: number;
-  sizesCount: number;
+  editionsCount: number;
   pendingOrders: number;
   completedOrders: number;
   featuredProducts: number;

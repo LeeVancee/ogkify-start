@@ -34,13 +34,12 @@ export const Route = createFileRoute("/(shop)/myorders")({
 
 interface OrderItem {
   id: string;
-  productId: string;
   productName: string;
   quantity: number;
   price: number;
   imageUrl: string | null;
   color?: { name: string; value: string } | null;
-  size?: { name: string; value: string } | null;
+  edition?: { name: string; value: string } | null;
 }
 
 interface Order {
@@ -215,9 +214,9 @@ function MyOrdersPage() {
                                       {item.color.name}
                                     </span>
                                   ) : null}
-                                  {item.size ? (
+                                  {item.edition ? (
                                     <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">
-                                      {item.size.name}
+                                      {item.edition.name}
                                     </span>
                                   ) : null}
                                   <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">

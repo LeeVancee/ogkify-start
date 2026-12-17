@@ -23,7 +23,7 @@ function RouteComponent() {
       title={t("dashboard.forms.newProduct")}
       categories={dataQuery.data.categories}
       colors={dataQuery.data.colors}
-      sizes={dataQuery.data.sizes}
+      editions={dataQuery.data.editions}
       save={(values) => saveAdminProduct({ data: { values } })}
     />
   );

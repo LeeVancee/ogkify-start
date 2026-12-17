@@ -7,21 +7,10 @@ import { toast } from "solid-sonner";
 
 import { Button } from "@/components/ui/button";
 import { useSessionQuery } from "@/lib/auth-hooks";
+import { MAX_CART_QUANTITY } from "@/lib/commerce";
 import { useI18n } from "@/lib/i18n";
 import { shopQueryKeys } from "@/lib/shop/query-options";
 import { formatPrice } from "@/lib/utils";
-
-interface ProductColor {
-  id: string;
-  name: string;
-  value: string;
-}
-
-interface ProductSize {
-  id: string;
-  name: string;
-  value: string;
-}
 
 interface Product {
   id: string;
@@ -29,8 +18,7 @@ interface Product {
   description: string;
   category: string;
   price: number;
-  colors: Array<ProductColor>;
-  sizes: Array<ProductSize>;
+  variants: Array<{ id: string; color: string | null; edition: string | null }>;
   images: Array<string>;
 }
 
@@ -54,12 +42,7 @@ export function ProductInfo(props: ProductInfoProps) {
 
   const [activeImage, setActiveImage] = createSignal(0);
   const [quantity, setQuantity] = createSignal(1);
-  const [selectedColor, setSelectedColor] = createSignal(
-    props.product.colors[0]?.id ?? "",
-  );
-  const [selectedSize, setSelectedSize] = createSignal(
-    props.product.sizes[0]?.id ?? "",
-  );
+  const [variantId, setVariantId] = createSignal(props.product.variants[0]?.id);
   const [isSubmitting, setIsSubmitting] = createSignal(false);
   const queryClient = useQueryClient();
 
@@ -71,17 +54,11 @@ export function ProductInfo(props: ProductInfoProps) {
       });
       return;
     }
+    const selectedVariant = variantId();
+    if (!selectedVariant) return;
     const formData = new FormData();
-    formData.append("productId", props.product.id);
+    formData.append("variantId", selectedVariant);
     formData.append("quantity", quantity().toString());
-
-    if (selectedColor()) {
-      formData.append("colorId", selectedColor());
-    }
-
-    if (selectedSize()) {
-      formData.append("sizeId", selectedSize());
-    }
 
     setIsSubmitting(true);
 
@@ -161,52 +138,32 @@ export function ProductInfo(props: ProductInfoProps) {
           {t("shop.productDetail.details")}
         </a>
 
-        {props.product.colors.length > 0 ? (
-          <div class="mt-8">
-            <h3 class="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-              {t("shop.productDetail.color")}
-            </h3>
+        {props.product.variants.some(
+          (variant) => variant.color || variant.edition,
+        ) ? (
+          <fieldset class="mt-8">
+            <legend class="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
+              {t("shop.productDetail.variant")}
+            </legend>
             <div class="flex flex-wrap gap-2">
-              {props.product.colors.map((color) => (
+              {props.product.variants.map((variant) => (
                 <button
-                  aria-pressed={selectedColor() === color.id ? "true" : "false"}
+                  aria-pressed={variantId() === variant.id ? "true" : "false"}
                   type="button"
-                  onClick={() => setSelectedColor(color.id)}
+                  onClick={() => setVariantId(variant.id)}
                   class={
-                    selectedColor() === color.id
+                    variantId() === variant.id
                       ? "rounded-lg border-2 border-slate-900 bg-slate-900 px-4 py-2 text-sm font-medium text-white cursor-pointer"
                       : "rounded-lg border-2 border-slate-200 px-4 py-2 text-sm text-slate-700 transition-colors hover:border-slate-400 cursor-pointer"
                   }
                 >
-                  {color.name}
+                  {[variant.color, variant.edition]
+                    .filter(Boolean)
+                    .join(" / ") || t("shop.productDetail.defaultVariant")}
                 </button>
               ))}
             </div>
-          </div>
-        ) : null}
-
-        {props.product.sizes.length > 0 ? (
-          <div class="mt-6">
-            <h3 class="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400">
-              {t("shop.productDetail.size")}
-            </h3>
-            <div class="flex flex-wrap gap-2">
-              {props.product.sizes.map((size) => (
-                <button
-                  aria-pressed={selectedSize() === size.id ? "true" : "false"}
-                  type="button"
-                  onClick={() => setSelectedSize(size.id)}
-                  class={
-                    selectedSize() === size.id
-                      ? "h-10 min-w-12 rounded-lg border-2 border-slate-900 bg-slate-900 px-3 text-sm font-medium text-white cursor-pointer"
-                      : "h-10 min-w-12 rounded-lg border-2 border-slate-200 px-3 text-sm text-slate-700 transition-colors hover:border-slate-400 cursor-pointer"
-                  }
-                >
-                  {size.value}
-                </button>
-              ))}
-            </div>
-          </div>
+          </fieldset>
         ) : null}
 
         <div class="mt-8 flex items-center gap-4">
@@ -230,8 +187,10 @@ export function ProductInfo(props: ProductInfoProps) {
               aria-label={t("shop.cart.increaseLabel", {
                 name: props.product.name,
               })}
-              disabled={quantity() >= 99 || isSubmitting()}
-              onClick={() => setQuantity((value) => Math.min(99, value + 1))}
+              disabled={quantity() >= MAX_CART_QUANTITY || isSubmitting()}
+              onClick={() =>
+                setQuantity((value) => Math.min(MAX_CART_QUANTITY, value + 1))
+              }
               class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:border-slate-400 hover:text-slate-900 cursor-pointer"
             >
               <Plus class="h-3.5 w-3.5" />
@@ -241,7 +200,7 @@ export function ProductInfo(props: ProductInfoProps) {
           <Button
             type="button"
             onClick={handleAddToCart}
-            disabled={isSubmitting()}
+            disabled={isSubmitting() || !variantId()}
             class="h-12 flex-1 rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
           >
             {isSubmitting()

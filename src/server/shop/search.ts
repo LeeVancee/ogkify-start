@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/solid-start";
 import { z } from "zod";
 
 import { db } from "@/db";
+import { fromUsdCents } from "@/lib/commerce";
 
 export const searchProducts = createServerFn()
   .validator((query: string = "") =>
@@ -21,7 +22,7 @@ export const searchProducts = createServerFn()
         ],
       },
       with: {
-        images: true,
+        images: { orderBy: { position: "asc" } },
         category: true,
       },
     });
@@ -30,7 +31,7 @@ export const searchProducts = createServerFn()
       id: product.id,
       name: product.name,
       description: product.description,
-      price: product.price,
+      price: fromUsdCents(product.priceCents),
       image: product.images[0]?.url ?? null,
       category: product.category.name,
     }));

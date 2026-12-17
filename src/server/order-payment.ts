@@ -1,23 +1,15 @@
 import { format } from "date-fns";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type Stripe from "stripe";
-import { z } from "zod";
 
 import { db } from "@/db";
 import { cartItems, orderItems, orders } from "@/db/schema";
-import { formatAmountForStripe, stripe } from "@/lib/stripe";
-
-const checkoutLineItemSchema = z.object({
-  productId: z.uuid(),
-  quantity: z.number().int().positive().max(99),
-  price: z.number().nonnegative(),
-  colorId: z.uuid().nullable(),
-  sizeId: z.uuid().nullable(),
-});
+import { MAX_MONEY_CENTS } from "@/lib/commerce";
+import { stripe } from "@/lib/stripe";
 
 export async function createCheckoutOrderPayment(userId: string) {
   const cart = await getRequiredUserCart(userId);
-  const order = await createUnpaidOrderFromCart(userId, cart.items);
+  const order = await createUnpaidOrderFromCart(cart);
   const payment = await createOrReusePaymentForOrder(order);
 
   return {
@@ -81,19 +73,7 @@ export async function applyStripeWebhookEvent(event: Stripe.Event) {
 export async function synchronizePaidOrder(orderId: string, userId: string) {
   const order = await db.query.orders.findFirst({
     where: { id: orderId, userId },
-    with: {
-      items: {
-        with: {
-          product: {
-            with: {
-              images: true,
-            },
-          },
-          color: true,
-          size: true,
-        },
-      },
-    },
+    with: { items: true },
   });
 
   if (!order) {
@@ -120,19 +100,7 @@ export async function synchronizePaidOrder(orderId: string, userId: string) {
 
   const updatedOrder = await db.query.orders.findFirst({
     where: { id: orderId },
-    with: {
-      items: {
-        with: {
-          product: {
-            with: {
-              images: true,
-            },
-          },
-          color: true,
-          size: true,
-        },
-      },
-    },
+    with: { items: true },
   });
 
   if (!updatedOrder) {
@@ -158,101 +126,85 @@ async function getRequiredUserCart(userId: string) {
     with: {
       items: {
         with: {
-          product: true,
-          color: true,
-          size: true,
+          variant: {
+            with: {
+              product: {
+                with: { images: { orderBy: { position: "asc" }, limit: 1 } },
+              },
+              color: { columns: { name: true, value: true } },
+              edition: { columns: { name: true, value: true } },
+            },
+          },
         },
       },
     },
   });
 
-  if (!cart || cart.items.length === 0) {
-    throw new Error("Cart is empty");
-  }
-
-  if (cart.items.some((item) => item.product.isArchived)) {
+  if (!cart || cart.items.length === 0) throw new Error("Cart is empty");
+  if (
+    cart.items.some(
+      ({ variant }) => !variant.isActive || variant.product.isArchived,
+    )
+  ) {
     throw new Error(
       "A product in your cart is no longer available. Remove it before checkout.",
     );
   }
-
   return cart;
 }
 
 async function createUnpaidOrderFromCart(
-  userId: string,
-  items: Array<{
-    productId: string;
-    quantity: number;
-    colorId: string | null;
-    sizeId: string | null;
-    product: { price: number };
-  }>,
+  cart: Awaited<ReturnType<typeof getRequiredUserCart>>,
 ) {
-  const amount = items.reduce(
-    (total, item) => total + item.product.price * item.quantity,
+  const items = cart.items.map(({ variant, quantity }) => ({
+    variantId: variant.id,
+    productName: variant.product.name,
+    imageUrl: variant.product.images[0]?.url ?? null,
+    color: variant.color,
+    edition: variant.edition,
+    unitPriceCents: variant.product.priceCents,
+    quantity,
+  }));
+  const totalCents = items.reduce(
+    (total, item) => total + item.unitPriceCents * item.quantity,
     0,
   );
-
-  const validatedItems = items.map((item) =>
-    checkoutLineItemSchema.parse({
-      productId: item.productId,
-      quantity: item.quantity,
-      price: item.product.price,
-      colorId: item.colorId,
-      sizeId: item.sizeId,
-    }),
-  );
+  if (totalCents > MAX_MONEY_CENTS) throw new Error("Order total is too large");
 
   return db.transaction(async (tx) => {
-    const [createdOrder] = await tx
+    const customer = await tx.query.user.findFirst({
+      where: { id: cart.userId },
+      columns: { name: true, email: true },
+    });
+    if (!customer) throw new Error("Customer not found");
+
+    const [order] = await tx
       .insert(orders)
       .values({
-        userId,
+        userId: cart.userId,
         orderNumber: generateOrderNumber(),
-        totalAmount: amount,
-        status: "PENDING",
-        paymentStatus: "UNPAID",
+        customerName: customer.name,
+        customerEmail: customer.email,
+        totalCents,
       })
-      .returning({
-        id: orders.id,
-        orderNumber: orders.orderNumber,
-        paymentIntent: orders.paymentIntent,
-        totalAmount: orders.totalAmount,
-        userId: orders.userId,
-      });
+      .returning();
 
-    await tx.insert(orderItems).values(
-      validatedItems.map((item) => ({
-        orderId: createdOrder.id,
-        productId: item.productId,
-        quantity: item.quantity,
-        price: item.price,
-        colorId: item.colorId,
-        sizeId: item.sizeId,
-      })),
-    );
-
-    return createdOrder;
+    await tx
+      .insert(orderItems)
+      .values(items.map((item) => ({ ...item, orderId: order.id })));
+    return order;
   });
 }
 
 async function getRequiredUnpaidOrder(orderId: string, userId: string) {
   const order = await db.query.orders.findFirst({
-    where: { id: orderId, userId, paymentStatus: "UNPAID" },
-    with: {
-      items: {
-        with: {
-          product: {
-            with: {
-              images: true,
-            },
-          },
-          color: true,
-          size: true,
-        },
-      },
+    where: {
+      id: orderId,
+      userId,
+      status: "PENDING",
+      paymentStatus: { in: ["UNPAID", "FAILED"] },
     },
+    with: { items: true },
   });
 
   if (!order) {
@@ -266,15 +218,17 @@ async function createOrReusePaymentForOrder(order: {
   id: string;
   orderNumber: string;
   paymentIntent: string | null;
-  totalAmount: number;
-  userId?: string;
+  totalCents: number;
+  currency: string;
+  userId: string;
 }) {
   const paymentIntent = await createOrReusePaymentIntent({
     existingPaymentIntentId: order.paymentIntent,
-    amount: order.totalAmount,
+    amount: order.totalCents,
+    currency: order.currency,
     orderId: order.id,
     orderNumber: order.orderNumber,
-    userId: order.userId ?? getRequiredMetadataUserId(order),
+    userId: order.userId,
   });
 
   if (!paymentIntent.client_secret) {
@@ -296,29 +250,21 @@ async function createOrReusePaymentForOrder(order: {
   };
 }
 
-function getRequiredMetadataUserId(order: { userId?: string }) {
-  if (!order.userId) {
-    throw new Error("Order user is required for payment preparation");
-  }
-
-  return order.userId;
-}
-
 async function createOrReusePaymentIntent({
   existingPaymentIntentId,
   amount,
+  currency,
   orderId,
   orderNumber,
   userId,
 }: {
   existingPaymentIntentId: string | null;
   amount: number;
+  currency: string;
   orderId: string;
   orderNumber: string;
   userId: string;
 }) {
-  const amountInCents = formatAmountForStripe(amount);
-
   if (existingPaymentIntentId?.startsWith("pi_")) {
     const existingPaymentIntent = await stripe.paymentIntents.retrieve(
       existingPaymentIntentId,
@@ -328,9 +274,9 @@ async function createOrReusePaymentIntent({
       existingPaymentIntent.status !== "succeeded" &&
       existingPaymentIntent.status !== "canceled"
     ) {
-      if (existingPaymentIntent.amount !== amountInCents) {
+      if (existingPaymentIntent.amount !== amount) {
         return stripe.paymentIntents.update(existingPaymentIntent.id, {
-          amount: amountInCents,
+          amount,
         });
       }
 
@@ -339,8 +285,8 @@ async function createOrReusePaymentIntent({
   }
 
   return stripe.paymentIntents.create({
-    amount: amountInCents,
-    currency: "usd",
+    amount,
+    currency,
     automatic_payment_methods: {
       enabled: true,
     },
@@ -447,7 +393,6 @@ async function markOrderPaymentFailed(paymentIntent: Stripe.PaymentIntent) {
   const [updatedOrder] = await db
     .update(orders)
     .set({
-      status: "CANCELLED",
       paymentStatus: "FAILED",
       updatedAt: new Date(),
     })
@@ -512,7 +457,7 @@ async function completePaidOrder(
       .update(orders)
       .set({
         ...details,
-        status: "PAID",
+        status: sql`case when ${orders.status} = 'PENDING' then 'PROCESSING'::order_status else ${orders.status} end`,
         paymentStatus: "PAID",
         updatedAt: new Date(),
       })
@@ -539,12 +484,7 @@ async function completePaidOrder(
     });
     for (const item of items) {
       const purchasedQuantity = purchasedItems
-        .filter(
-          (purchased) =>
-            purchased.productId === item.productId &&
-            purchased.colorId === item.colorId &&
-            purchased.sizeId === item.sizeId,
-        )
+        .filter((purchased) => purchased.variantId === item.variantId)
         .reduce((total, purchased) => total + purchased.quantity, 0);
       if (!purchasedQuantity) continue;
       if (item.quantity <= purchasedQuantity)

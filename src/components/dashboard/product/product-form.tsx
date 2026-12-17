@@ -22,7 +22,7 @@ interface ProductFormProps {
   initialValues?: AdminProductFormValues;
   categories: AdminOption[];
   colors: AdminColorOption[];
-  sizes: AdminOption[];
+  editions: AdminOption[];
   save: (
     values: AdminProductFormValues,
   ) => Promise<{ success: boolean; error?: string }>;
@@ -40,7 +40,10 @@ export function ProductForm(props: ProductFormProps) {
   async function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     setIsPending(true);
-    const result = await props.save(values());
+    const result = await props.save(values()).catch((error: unknown) => ({
+      success: false,
+      error: error instanceof Error ? error.message : undefined,
+    }));
     setIsPending(false);
 
     if (result.success) {
@@ -51,19 +54,17 @@ export function ProductForm(props: ProductFormProps) {
     }
   }
 
-  function toggleArrayValue(field: "colorIds" | "sizeIds", id: string) {
-    setValues((current) => {
-      const set = new Set(current[field]);
-      if (set.has(id)) {
-        set.delete(id);
-      } else {
-        set.add(id);
-      }
-      return {
-        ...current,
-        [field]: Array.from(set),
-      };
-    });
+  function updateVariant(
+    index: number,
+    field: "colorId" | "editionId",
+    id: string,
+  ) {
+    setValues((current) => ({
+      ...current,
+      variants: current.variants.map((variant, row) =>
+        row === index ? { ...variant, [field]: id || null } : variant,
+      ),
+    }));
   }
 
   return (
@@ -207,19 +208,75 @@ export function ProductForm(props: ProductFormProps) {
             </label>
           </section>
 
-          <ChoiceSection
-            title={t("dashboard.forms.colors")}
-            items={props.colors}
-            selected={values().colorIds}
-            onToggle={(id) => toggleArrayValue("colorIds", id)}
-            color
-          />
-          <ChoiceSection
-            title={t("dashboard.forms.sizes")}
-            items={props.sizes}
-            selected={values().sizeIds}
-            onToggle={(id) => toggleArrayValue("sizeIds", id)}
-          />
+          <fieldset class="dashboard-panel space-y-3 p-4">
+            <legend class="text-sm font-semibold">
+              {t("dashboard.forms.variants")}
+            </legend>
+            {values().variants.map((variant, index) => (
+              <div class="grid grid-cols-2 gap-2">
+                <Field label={t("dashboard.forms.colors")}>
+                  <select
+                    value={variant.colorId ?? ""}
+                    onChange={(event) =>
+                      updateVariant(index, "colorId", event.target.value)
+                    }
+                    class="w-full rounded-lg border border-border bg-background p-2 text-sm"
+                  >
+                    <option value="">{t("dashboard.forms.noColor")}</option>
+                    {props.colors.map((color) => (
+                      <option value={color.id}>{color.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t("dashboard.forms.editions")}>
+                  <select
+                    value={variant.editionId ?? ""}
+                    onChange={(event) =>
+                      updateVariant(index, "editionId", event.target.value)
+                    }
+                    class="w-full rounded-lg border border-border bg-background p-2 text-sm"
+                  >
+                    <option value="">{t("dashboard.forms.noEdition")}</option>
+                    {props.editions.map((edition) => (
+                      <option value={edition.id}>{edition.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={values().variants.length === 1}
+                  onClick={() =>
+                    setValues((current) => ({
+                      ...current,
+                      variants: current.variants.filter(
+                        (_, row) => row !== index,
+                      ),
+                    }))
+                  }
+                >
+                  {t("dashboard.forms.removeVariant")}
+                </Button>
+              </div>
+            ))}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                setValues((current) => ({
+                  ...current,
+                  variants: [
+                    ...current.variants,
+                    { colorId: null, editionId: null },
+                  ],
+                }))
+              }
+            >
+              {t("dashboard.forms.addVariant")}
+            </Button>
+          </fieldset>
 
           <Button type="submit" disabled={isPending()} class="w-full gap-2">
             <Save class="size-4" />
@@ -239,37 +296,5 @@ function Field(props: { label: string; children: JSX.Element }) {
       <span class="text-sm font-medium">{props.label}</span>
       {props.children}
     </label>
-  );
-}
-
-function ChoiceSection(props: {
-  title: string;
-  items: Array<AdminOption | AdminColorOption>;
-  selected: string[];
-  onToggle: (id: string) => void;
-  color?: boolean;
-}) {
-  return (
-    <section class="dashboard-panel space-y-3 p-4">
-      <h2 class="text-sm font-semibold">{props.title}</h2>
-      <div class="grid gap-2">
-        {props.items.map((item) => (
-          <label class="flex cursor-pointer items-center gap-3 rounded-lg border border-border/70 bg-background p-2 text-sm transition-colors hover:bg-muted/50">
-            <input
-              type="checkbox"
-              checked={props.selected.includes(item.id)}
-              onChange={() => props.onToggle(item.id)}
-            />
-            {(props.color ?? false) && "value" in item ? (
-              <span
-                class="size-4 rounded-full border"
-                style={{ "background-color": item.value }}
-              />
-            ) : null}
-            <span>{item.name}</span>
-          </label>
-        ))}
-      </div>
-    </section>
   );
 }

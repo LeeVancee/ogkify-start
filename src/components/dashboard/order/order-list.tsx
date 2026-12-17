@@ -43,7 +43,7 @@ interface OrderListProps {
 const statusTabs: Array<{ label: string; value: StatusFilter }> = [
   { label: "All", value: "ALL" },
   { label: "Pending", value: "PENDING" },
-  { label: "Paid", value: "PAID" },
+  { label: "Processing", value: "PROCESSING" },
   { label: "Completed", value: "COMPLETED" },
   { label: "Canceled", value: "CANCELLED" },
 ];
@@ -54,7 +54,7 @@ const orderDateFormatter = new Intl.DateTimeFormat("en-US", {
 });
 const orderStatusActions: OrderStatus[] = [
   "PENDING",
-  "PAID",
+  "PROCESSING",
   "COMPLETED",
   "CANCELLED",
 ];
@@ -320,7 +320,7 @@ export function OrderList(props: OrderListProps) {
 function StatusBadge(props: { status: OrderStatus }) {
   const styles: Record<OrderStatus, string> = {
     PENDING: "border-amber-200/70 bg-amber-50/70 text-amber-700",
-    PAID: "border-slate-200 bg-slate-50 text-slate-700",
+    PROCESSING: "border-slate-200 bg-slate-50 text-slate-700",
     COMPLETED: "border-emerald-200/70 bg-emerald-50/70 text-emerald-700",
     CANCELLED: "border-rose-200/70 bg-rose-50/70 text-rose-700",
   };

@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/solid-start";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { orderItems, orders } from "@/db/schema";
+import { orders, type orderItems } from "@/db/schema";
+import { fromUsdCents } from "@/lib/commerce";
 
 import { getSession } from "../getSession";
 import {
@@ -19,134 +20,59 @@ const checkoutOrderDetailsSchema = z.object({
   phone: z.string().trim().max(50).optional(),
 });
 
-export const getUserOrders = createServerFn().handler(async () => {
-  const session = await getSession();
-  if (!session?.user.id) {
-    return { success: false, orders: [] };
-  }
+function presentOrderItem(item: typeof orderItems.$inferSelect) {
+  return {
+    id: item.id,
+    productName: item.productName,
+    quantity: item.quantity,
+    price: fromUsdCents(item.unitPriceCents),
+    imageUrl: item.imageUrl ?? "/product-placeholder.svg",
+    color: item.color,
+    edition: item.edition,
+  };
+}
 
+async function listCustomerOrders(userId: string, payableOnly = false) {
   const ordersList = await db.query.orders.findMany({
-    where: { userId: session.user.id },
-    with: {
-      items: {
-        with: {
-          product: {
-            with: {
-              images: true,
-            },
-          },
-          color: true,
-          size: true,
-        },
-      },
-      user: true,
-    },
+    where: payableOnly
+      ? {
+          userId,
+          status: "PENDING",
+          paymentStatus: { in: ["UNPAID", "FAILED"] },
+        }
+      : { userId },
+    with: { items: true },
     orderBy: { createdAt: "desc" },
   });
 
-  const formattedOrders = ordersList.map((order) => ({
+  return ordersList.map((order) => ({
     id: order.id,
     orderNumber: order.orderNumber,
-    customer: order.user.name,
-    email: order.user.email,
+    customer: order.customerName,
+    email: order.customerEmail,
     createdAt: order.createdAt.toISOString(),
     status: order.status,
     paymentStatus: order.paymentStatus,
-    totalAmount: order.totalAmount,
+    totalAmount: fromUsdCents(order.totalCents),
     totalItems: order.items.reduce((sum, item) => sum + item.quantity, 0),
-    firstItemImage: getRequiredOrderItemImageUrl(
-      order.orderNumber,
-      order.items[0]?.product?.images[0]?.url,
-    ),
-    items: order.items.map((item) => ({
-      id: item.id,
-      productId: item.productId,
-      productName: item.product.name,
-      quantity: item.quantity,
-      price: item.price,
-      imageUrl: getRequiredOrderItemImageUrl(
-        order.orderNumber,
-        item.product.images[0]?.url,
-      ),
-      color: item.color
-        ? {
-            name: item.color.name,
-            value: item.color.value,
-          }
-        : null,
-      size: item.size
-        ? {
-            name: item.size.name,
-            value: item.size.value,
-          }
-        : null,
-    })),
+    firstItemImage: order.items[0]?.imageUrl ?? "/product-placeholder.svg",
+    items: order.items.map(presentOrderItem),
   }));
+}
 
-  return { success: true, orders: formattedOrders };
+export const getUserOrders = createServerFn().handler(async () => {
+  const session = await getSession();
+  if (!session?.user.id) return { success: false, orders: [] };
+  return { success: true, orders: await listCustomerOrders(session.user.id) };
 });
 
 export const getUnpaidOrders = createServerFn().handler(async () => {
   const session = await getSession();
-  if (!session?.user.id) {
-    return { success: false, orders: [] };
-  }
-
-  const ordersList = await db.query.orders.findMany({
-    where: { userId: session.user.id, paymentStatus: "UNPAID" },
-    with: {
-      items: {
-        with: {
-          product: {
-            with: {
-              images: true,
-            },
-          },
-          color: true,
-          size: true,
-        },
-      },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-
-  const formattedOrders = ordersList.map((order) => ({
-    id: order.id,
-    orderNumber: order.orderNumber,
-    createdAt: order.createdAt.toISOString(),
-    status: order.status,
-    paymentStatus: order.paymentStatus,
-    totalAmount: order.totalAmount,
-    firstItemImage: getRequiredOrderItemImageUrl(
-      order.orderNumber,
-      order.items[0]?.product?.images[0]?.url,
-    ),
-    items: order.items.map((item) => ({
-      id: item.id,
-      productId: item.productId,
-      productName: item.product.name,
-      quantity: item.quantity,
-      price: item.price,
-      imageUrl: getRequiredOrderItemImageUrl(
-        order.orderNumber,
-        item.product.images[0]?.url,
-      ),
-      color: item.color
-        ? {
-            name: item.color.name,
-            value: item.color.value,
-          }
-        : null,
-      size: item.size
-        ? {
-            name: item.size.name,
-            value: item.size.value,
-          }
-        : null,
-    })),
-  }));
-
-  return { success: true, orders: formattedOrders };
+  if (!session?.user.id) return { success: false, orders: [] };
+  return {
+    success: true,
+    orders: await listCustomerOrders(session.user.id, true),
+  };
 });
 
 export const createOrderPaymentIntent = createServerFn({ method: "POST" })
@@ -196,34 +122,12 @@ export const getCheckoutOrder = createServerFn()
       return {
         success: true,
         clientSecret: payment.clientSecret,
-        customerEmail: session.user.email,
+        customerEmail: order.customerEmail,
         order: {
           id: order.id,
           orderNumber: order.orderNumber,
-          totalAmount: order.totalAmount,
-          items: order.items.map((item) => ({
-            id: item.id,
-            productId: item.productId,
-            productName: item.product.name,
-            quantity: item.quantity,
-            price: item.price,
-            imageUrl: getRequiredOrderItemImageUrl(
-              order.orderNumber,
-              item.product.images[0]?.url,
-            ),
-            color: item.color
-              ? {
-                  name: item.color.name,
-                  value: item.color.value,
-                }
-              : null,
-            size: item.size
-              ? {
-                  name: item.size.name,
-                  value: item.size.value,
-                }
-              : null,
-          })),
+          totalAmount: fromUsdCents(order.totalCents),
+          items: order.items.map(presentOrderItem),
         },
       };
     } catch (error) {
@@ -259,7 +163,8 @@ export const updateCheckoutOrderDetails = createServerFn({ method: "POST" })
         and(
           eq(orders.id, data.orderId),
           eq(orders.userId, session.user.id),
-          eq(orders.paymentStatus, "UNPAID"),
+          eq(orders.status, "PENDING"),
+          inArray(orders.paymentStatus, ["UNPAID", "FAILED"]),
         ),
       )
       .returning({
@@ -284,19 +189,7 @@ export const getOrderById = createServerFn()
 
     const order = await db.query.orders.findFirst({
       where: { id: orderId, userId: session.user.id },
-      with: {
-        items: {
-          with: {
-            product: {
-              with: {
-                images: true,
-              },
-            },
-            color: true,
-            size: true,
-          },
-        },
-      },
+      columns: { id: true },
     });
 
     if (!order) {
@@ -320,36 +213,23 @@ export const deleteUnpaidOrder = createServerFn({ method: "POST" })
       return { success: false, error: "Unauthorized" };
     }
 
-    const order = await db.query.orders.findFirst({
-      where: {
-        id: orderId,
-        userId: session.user.id,
-        paymentStatus: "UNPAID",
-      },
-    });
+    const [deleted] = await db
+      .delete(orders)
+      .where(
+        and(
+          eq(orders.id, orderId),
+          eq(orders.userId, session.user.id),
+          eq(orders.status, "PENDING"),
+          inArray(orders.paymentStatus, ["UNPAID", "FAILED"]),
+        ),
+      )
+      .returning({ id: orders.id });
 
-    if (!order) {
+    if (!deleted) {
       return {
         success: false,
         error: "Order not found or not eligible for deletion",
       };
     }
-
-    await db.delete(orderItems).where(eq(orderItems.orderId, orderId));
-    await db.delete(orders).where(eq(orders.id, orderId));
-
     return { success: true, message: "Order deleted successfully" };
   });
-
-function getRequiredOrderItemImageUrl(
-  orderNumber: string,
-  imageUrl: string | undefined,
-) {
-  if (!imageUrl) {
-    throw new Error(
-      `Primary product image is required for order ${orderNumber}`,
-    );
-  }
-
-  return imageUrl;
-}

@@ -76,7 +76,7 @@ export function ProductList(props: ProductListProps) {
           t("dashboard.table.category"),
           t("dashboard.table.price"),
           t("dashboard.table.colors"),
-          t("dashboard.table.sizes"),
+          t("dashboard.table.editions"),
           t("dashboard.table.featured"),
           t("dashboard.table.archived"),
           t("dashboard.table.actions"),
@@ -126,8 +126,8 @@ export function ProductList(props: ProductListProps) {
             </AdminTableCell>
             <AdminTableCell>
               <span class="text-muted-foreground">
-                {product.sizes
-                  .map((size) => size.value ?? size.name)
+                {product.editions
+                  .map((edition) => edition.value ?? edition.name)
                   .join(", ") || "-"}
               </span>
             </AdminTableCell>

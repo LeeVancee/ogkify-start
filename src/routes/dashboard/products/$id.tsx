@@ -34,7 +34,7 @@ function RouteComponent() {
       initialValues={productToFormValues(productQuery.data)}
       categories={formDataQuery.data.categories}
       colors={formDataQuery.data.colors}
-      sizes={formDataQuery.data.sizes}
+      editions={formDataQuery.data.editions}
       save={(values) =>
         saveAdminProduct({ data: { id: productQuery.data.id, values } })
       }

@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/solid-router";
 
 import { ResourceForm } from "@/components/dashboard/resource/resource-form";
 import { useI18n } from "@/lib/i18n";
-import { saveAdminSize } from "@/server/admin/resources";
+import { saveAdminEdition } from "@/server/admin/resources";
 
-export const Route = createFileRoute("/dashboard/sizes/new")({
+export const Route = createFileRoute("/dashboard/editions/new")({
   component: RouteComponent,
 });
 
@@ -13,11 +13,11 @@ function RouteComponent() {
 
   return (
     <ResourceForm
-      title={t("dashboard.forms.newSize")}
-      backHref="/dashboard/sizes"
+      title={t("dashboard.forms.newEdition")}
+      backHref="/dashboard/editions"
       fields={["name", "value"]}
       initialValues={{ name: "", value: "" }}
-      save={(values) => saveAdminSize({ data: { values } })}
+      save={(values) => saveAdminEdition({ data: { values } })}
     />
   );
 }

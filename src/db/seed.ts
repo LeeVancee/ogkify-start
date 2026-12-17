@@ -110,109 +110,104 @@ async function seed() {
   console.log("Seeding database...");
 
   try {
-    await Promise.all([
-      db.delete(schema.cartItems),
-      db.delete(schema.orderItems),
-      db.delete(schema.images),
-      db.delete(schema.productsToColors),
-      db.delete(schema.productsToSizes),
-    ])
-      .then(() =>
-        Promise.all([db.delete(schema.carts), db.delete(schema.orders)]),
-      )
-      .then(() => db.delete(schema.products))
-      .then(() =>
-        Promise.all([
-          db.delete(schema.categories),
-          db.delete(schema.colors),
-          db.delete(schema.sizes),
-        ]),
-      );
-    console.log("Cleared existing demo commerce data");
+    await db.transaction(async (tx) => {
+      await tx.delete(schema.carts);
+      await tx.delete(schema.orders);
+      await tx.delete(schema.products);
+      await Promise.all([
+        tx.delete(schema.categories),
+        tx.delete(schema.colors),
+        tx.delete(schema.editions),
+      ]);
+      console.log("Cleared existing demo commerce data");
 
-    const insertedSizes = await db
-      .insert(schema.sizes)
-      .values(editionTypes)
-      .returning();
+      const insertedEditions = await tx
+        .insert(schema.editions)
+        .values(editionTypes)
+        .returning();
 
-    const sizeMap = Object.fromEntries(
-      insertedSizes.map((size) => [size.value, size.id]),
-    ) as Record<EditionValue, string>;
-    console.log("Inserted edition types");
+      const editionMap = Object.fromEntries(
+        insertedEditions.map((edition) => [edition.value, edition.id]),
+      ) as Record<EditionValue, string>;
+      console.log("Inserted edition types");
 
-    const scrapedProducts = JSON.parse(
-      fs.readFileSync(
-        path.join(process.cwd(), "src/db/scraped_products.json"),
-        "utf-8",
-      ),
-    ) as CatalogProduct[];
+      const scrapedProducts = JSON.parse(
+        fs.readFileSync(
+          path.join(process.cwd(), "src/db/scraped_products.json"),
+          "utf-8",
+        ),
+      ) as CatalogProduct[];
 
-    // 动态提取分类
-    const uniqueCategoryNames = [
-      ...new Set(scrapedProducts.map((p) => p.category)),
-    ];
+      // 动态提取分类
+      const uniqueCategoryNames = [
+        ...new Set(scrapedProducts.map((p) => p.category)),
+      ];
 
-    const insertedCategories = await db
-      .insert(schema.categories)
-      .values(
-        uniqueCategoryNames.map((name) => {
-          // 寻找该分类下的第一个商品，用它的图片作为分类封面
-          const firstProductInCat = scrapedProducts.find(
-            (p) => p.category === name,
-          );
-          return {
-            name: name,
-            imageUrl: buildCategoryImage(
-              name,
-              firstProductInCat?.imageUrls?.[0] ??
-                firstProductInCat?.directImageUrl,
+      const insertedCategories = await tx
+        .insert(schema.categories)
+        .values(
+          uniqueCategoryNames.map((name) => {
+            // 寻找该分类下的第一个商品，用它的图片作为分类封面
+            const firstProductInCat = scrapedProducts.find(
+              (p) => p.category === name,
+            );
+            return {
+              name: name,
+              imageUrl: buildCategoryImage(
+                name,
+                firstProductInCat?.imageUrls?.[0] ??
+                  firstProductInCat?.directImageUrl,
+              ),
+            };
+          }),
+        )
+        .returning();
+
+      const categoryMap = Object.fromEntries(
+        insertedCategories.map((category) => [category.name, category.id]),
+      ) as Record<string, string>;
+
+      console.log(`Inserted ${insertedCategories.length} dynamic categories`);
+      console.log(`Total products to insert: ${scrapedProducts.length}`);
+
+      await Promise.all(
+        scrapedProducts.map(async (product) => {
+          const [insertedProduct] = await tx
+            .insert(schema.products)
+            .values({
+              name: product.name,
+              description: product.description,
+              priceCents: Math.round(product.price * 100),
+              isFeatured: product.isFeatured,
+              isArchived: false,
+              categoryId: categoryMap[product.category],
+            })
+            .returning();
+
+          const variants = (
+            product.editions.length ? product.editions : [null]
+          ).map((edition) => ({
+            productId: insertedProduct.id,
+            editionId: edition ? editionMap[edition] : null,
+          }));
+
+          await Promise.all([
+            tx.insert(schema.images).values(
+              buildProductImages(product).map((url, position) => ({
+                position,
+                productId: insertedProduct.id,
+                url,
+              })),
             ),
-          };
+            tx.insert(schema.productVariants).values(variants),
+          ]);
         }),
-      )
-      .returning();
+      );
 
-    const categoryMap = Object.fromEntries(
-      insertedCategories.map((category) => [category.name, category.id]),
-    ) as Record<string, string>;
-
-    console.log(`Inserted ${insertedCategories.length} dynamic categories`);
-    console.log(`Total products to insert: ${scrapedProducts.length}`);
-
-    await Promise.all(
-      scrapedProducts.map(async (product) => {
-        const [insertedProduct] = await db
-          .insert(schema.products)
-          .values({
-            name: product.name,
-            description: product.description,
-            price: product.price,
-            isFeatured: product.isFeatured,
-            isArchived: false,
-            categoryId: categoryMap[product.category],
-          })
-          .returning();
-
-        const sizeRelations = product.editions.map((edition) => ({
-          productId: insertedProduct.id,
-          sizeId: sizeMap[edition],
-        }));
-
-        await Promise.all([
-          db.insert(schema.images).values(
-            buildProductImages(product).map((url) => ({
-              productId: insertedProduct.id,
-              url,
-            })),
-          ),
-          db.insert(schema.productsToSizes).values(sizeRelations),
-        ]);
-      }),
-    );
-
-    console.log(
-      `Inserted ${scrapedProducts.length} products from Good Smile Company`,
-    );
+      console.log(
+        `Inserted ${scrapedProducts.length} products from Good Smile Company`,
+      );
+    });
     console.log("Seed complete");
   } finally {
     await client.end();

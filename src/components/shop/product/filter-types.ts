@@ -7,14 +7,14 @@ export interface SearchParams {
   minPrice?: number;
   maxPrice?: number;
   color?: string | Array<string>;
-  size?: string | Array<string>;
+  edition?: string | Array<string>;
   [key: string]: string | number | Array<string> | boolean | undefined;
 }
 
 export interface FilterProps {
   categories: Array<Category>;
   colors?: Array<{ id: string; name: string; value: string }>;
-  sizes?: Array<{ id: string; name: string; value: string }>;
+  editions?: Array<{ id: string; name: string; value: string }>;
   maxPrice?: number;
 }
 

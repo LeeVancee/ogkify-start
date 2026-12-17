@@ -10,10 +10,10 @@ import {
 import {
   getAdminCategoryDetail,
   getAdminColorDetail,
-  getAdminSizeDetail,
+  getAdminEditionDetail,
   listAdminCategories,
   listAdminColors,
-  listAdminSizes,
+  listAdminEditions,
 } from "@/server/admin/resources";
 import { getSession } from "@/server/getSession";
 
@@ -28,8 +28,8 @@ export const adminQueryKeys = {
   category: (id: string) => [...adminQueryKeys.categories(), id] as const,
   colors: () => [...adminQueryKeys.all, "colors"] as const,
   color: (id: string) => [...adminQueryKeys.colors(), id] as const,
-  sizes: () => [...adminQueryKeys.all, "sizes"] as const,
-  size: (id: string) => [...adminQueryKeys.sizes(), id] as const,
+  editions: () => [...adminQueryKeys.all, "editions"] as const,
+  edition: (id: string) => [...adminQueryKeys.editions(), id] as const,
   orders: () => [...adminQueryKeys.all, "orders"] as const,
 };
 
@@ -97,17 +97,17 @@ export function adminColorQueryOptions(id: string) {
   });
 }
 
-export function adminSizesQueryOptions() {
+export function adminEditionsQueryOptions() {
   return queryOptions({
-    queryKey: adminQueryKeys.sizes(),
-    queryFn: () => listAdminSizes(),
+    queryKey: adminQueryKeys.editions(),
+    queryFn: () => listAdminEditions(),
   });
 }
 
-export function adminSizeQueryOptions(id: string) {
+export function adminEditionQueryOptions(id: string) {
   return queryOptions({
-    queryKey: adminQueryKeys.size(id),
-    queryFn: () => getAdminSizeDetail({ data: id }),
+    queryKey: adminQueryKeys.edition(id),
+    queryFn: () => getAdminEditionDetail({ data: id }),
   });
 }
 

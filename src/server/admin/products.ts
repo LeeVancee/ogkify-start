@@ -1,19 +1,15 @@
 import { createServerFn } from "@tanstack/solid-start";
-import { count, eq, inArray } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import {
-  images,
-  products,
-  productsToColors,
-  productsToSizes,
-} from "@/db/schema";
+import { images, products, productVariants } from "@/db/schema";
 import type {
   AdminProductDetail,
   AdminProductFormValues,
   AdminProductListItem,
 } from "@/lib/admin/types";
+import { fromUsdCents, parseUsdCents } from "@/lib/commerce";
 
 import { requireAdminSession } from "../require-admin";
 
@@ -21,10 +17,30 @@ const idSchema = z.uuid();
 const productSchema = z.object({
   name: z.string().trim().min(1).max(160),
   description: z.string().trim().min(1),
-  price: z.string().refine((value) => !Number.isNaN(Number(value))),
+  price: z.string().transform((value, ctx) => {
+    const cents = parseUsdCents(value);
+    if (cents === null) {
+      ctx.addIssue({ code: "custom", message: "Enter a valid USD price" });
+      return z.NEVER;
+    }
+    return cents;
+  }),
   categoryId: z.uuid(),
-  colorIds: z.array(z.uuid()).default([]),
-  sizeIds: z.array(z.uuid()).default([]),
+  variants: z
+    .array(
+      z.object({
+        colorId: z.uuid().nullable(),
+        editionId: z.uuid().nullable(),
+      }),
+    )
+    .min(1)
+    .refine(
+      (variants) =>
+        new Set(
+          variants.map(({ colorId, editionId }) => `${colorId}/${editionId}`),
+        ).size === variants.length,
+      { message: "Each variant must have a distinct color and edition" },
+    ),
   images: z.array(z.string().trim().url()).min(1),
   isFeatured: z.boolean().default(false),
   isArchived: z.boolean().default(false),
@@ -43,16 +59,10 @@ export const listAdminProducts = createServerFn().handler(
     const list = await db.query.products.findMany({
       with: {
         category: true,
-        images: true,
-        colors: {
-          with: {
-            color: true,
-          },
-        },
-        sizes: {
-          with: {
-            size: true,
-          },
+        images: { orderBy: { position: "asc" } },
+        variants: {
+          where: { isActive: true },
+          with: { color: true, edition: true },
         },
       },
       orderBy: { createdAt: "desc" },
@@ -62,10 +72,22 @@ export const listAdminProducts = createServerFn().handler(
       id: product.id,
       name: product.name,
       description: product.description,
-      price: product.price,
+      price: fromUsdCents(product.priceCents),
       categoryName: product.category.name,
-      colors: product.colors.map((item) => item.color),
-      sizes: product.sizes.map((item) => item.size),
+      colors: [
+        ...new Map(
+          product.variants.flatMap(({ color }) =>
+            color ? [[color.id, color]] : [],
+          ),
+        ).values(),
+      ],
+      editions: [
+        ...new Map(
+          product.variants.flatMap(({ edition }) =>
+            edition ? [[edition.id, edition]] : [],
+          ),
+        ).values(),
+      ],
       imageUrl: product.images[0]?.url ?? null,
       imageCount: product.images.length,
       isFeatured: product.isFeatured,
@@ -81,17 +103,8 @@ export const getAdminProductDetail = createServerFn()
     const product = await db.query.products.findFirst({
       where: { id },
       with: {
-        images: true,
-        colors: {
-          with: {
-            color: true,
-          },
-        },
-        sizes: {
-          with: {
-            size: true,
-          },
-        },
+        images: { orderBy: { position: "asc" } },
+        variants: { where: { isActive: true }, orderBy: { id: "asc" } },
       },
     });
 
@@ -103,10 +116,12 @@ export const getAdminProductDetail = createServerFn()
       id: product.id,
       name: product.name,
       description: product.description,
-      price: String(product.price),
+      price: String(fromUsdCents(product.priceCents)),
       categoryId: product.categoryId,
-      colorIds: product.colors.map((item) => item.color.id),
-      sizeIds: product.sizes.map((item) => item.size.id),
+      variants: product.variants.map(({ colorId, editionId }) => ({
+        colorId,
+        editionId,
+      })),
       images: product.images.map((item) => item.url),
       isFeatured: product.isFeatured,
       isArchived: product.isArchived,
@@ -114,14 +129,14 @@ export const getAdminProductDetail = createServerFn()
   });
 
 export const getAdminProductFormData = createServerFn().handler(async () => {
-  const [categoryList, colorList, sizeList] = await Promise.all([
+  const [categoryList, colorList, editionList] = await Promise.all([
     db.query.categories.findMany({
       orderBy: { createdAt: "desc" },
     }),
     db.query.colors.findMany({
       orderBy: { name: "asc" },
     }),
-    db.query.sizes.findMany({
+    db.query.editions.findMany({
       orderBy: { name: "asc" },
     }),
   ]);
@@ -129,127 +144,74 @@ export const getAdminProductFormData = createServerFn().handler(async () => {
   return {
     categories: categoryList,
     colors: colorList,
-    sizes: sizeList,
+    editions: editionList,
   };
 });
 
 export const saveAdminProduct = createServerFn({ method: "POST" })
   .validator((input: { id?: string; values: AdminProductFormValues }) => ({
-    id: input.id,
+    id: idSchema.optional().parse(input.id),
     values: productSchema.parse(input.values),
   }))
   .handler(async ({ data: input }) => {
     const admin = await requireWritableAdmin();
     if (!admin.ok) return { success: false, error: admin.error };
 
-    if (input.id) {
-      const [, , , existingImages] = await Promise.all([
-        db
-          .update(products)
-          .set({
-            name: input.values.name,
-            description: input.values.description,
-            price: Number(input.values.price),
-            categoryId: input.values.categoryId,
-            isFeatured: input.values.isFeatured,
-            isArchived: input.values.isArchived,
-            updatedAt: new Date(),
-          })
-          .where(eq(products.id, input.id)),
-        db
-          .delete(productsToColors)
-          .where(eq(productsToColors.productId, input.id)),
-        db
-          .delete(productsToSizes)
-          .where(eq(productsToSizes.productId, input.id)),
-        db.query.images.findMany({ where: { productId: input.id } }),
-      ]);
+    const values = {
+      name: input.values.name,
+      description: input.values.description,
+      priceCents: input.values.price,
+      categoryId: input.values.categoryId,
+      isFeatured: input.values.isFeatured,
+      isArchived: input.values.isArchived,
+    };
 
-      const colorInsert =
-        input.values.colorIds.length > 0
-          ? db.insert(productsToColors).values(
-              input.values.colorIds.map((colorId) => ({
-                productId: input.id!,
-                colorId,
-              })),
-            )
-          : Promise.resolve();
-      const sizeInsert =
-        input.values.sizeIds.length > 0
-          ? db.insert(productsToSizes).values(
-              input.values.sizeIds.map((sizeId) => ({
-                productId: input.id!,
-                sizeId,
-              })),
-            )
-          : Promise.resolve();
-      const nextUrls = new Set(input.values.images);
-      const removeIds = existingImages.flatMap((image) =>
-        nextUrls.has(image.url) ? [] : [image.id],
-      );
+    return db.transaction(async (tx) => {
+      const [product] = input.id
+        ? await tx
+            .update(products)
+            .set({ ...values, updatedAt: new Date() })
+            .where(eq(products.id, input.id))
+            .returning({ id: products.id })
+        : await tx
+            .insert(products)
+            .values(values)
+            .returning({ id: products.id });
+      if (!product) return { success: false, error: "Product not found" };
 
-      const existingUrls = new Set(existingImages.map((image) => image.url));
-      const addUrls = input.values.images.filter(
-        (url) => !existingUrls.has(url),
-      );
+      if (input.id) {
+        await tx
+          .update(productVariants)
+          .set({ isActive: false })
+          .where(eq(productVariants.productId, product.id));
+        await tx.delete(images).where(eq(images.productId, product.id));
+      }
 
-      await Promise.all([
-        colorInsert,
-        sizeInsert,
-        removeIds.length > 0
-          ? db.delete(images).where(inArray(images.id, removeIds))
-          : Promise.resolve(),
-        addUrls.length > 0
-          ? db.insert(images).values(
-              addUrls.map((url) => ({
-                productId: input.id!,
-                url,
-              })),
-            )
-          : Promise.resolve(),
-      ]);
-
-      return { success: true };
-    }
-
-    const [product] = await db
-      .insert(products)
-      .values({
-        name: input.values.name,
-        description: input.values.description,
-        price: Number(input.values.price),
-        categoryId: input.values.categoryId,
-        isFeatured: input.values.isFeatured,
-        isArchived: input.values.isArchived,
-      })
-      .returning();
-
-    await Promise.all([
-      input.values.colorIds.length > 0
-        ? db.insert(productsToColors).values(
-            input.values.colorIds.map((colorId) => ({
-              productId: product.id,
-              colorId,
-            })),
-          )
-        : Promise.resolve(),
-      input.values.sizeIds.length > 0
-        ? db.insert(productsToSizes).values(
-            input.values.sizeIds.map((sizeId) => ({
-              productId: product.id,
-              sizeId,
-            })),
-          )
-        : Promise.resolve(),
-      db.insert(images).values(
-        input.values.images.map((url) => ({
+      await tx
+        .insert(productVariants)
+        .values(
+          input.values.variants.map((variant) => ({
+            ...variant,
+            productId: product.id,
+          })),
+        )
+        .onConflictDoUpdate({
+          target: [
+            productVariants.productId,
+            productVariants.colorId,
+            productVariants.editionId,
+          ],
+          set: { isActive: true },
+        });
+      await tx.insert(images).values(
+        input.values.images.map((url, position) => ({
           productId: product.id,
           url,
+          position,
         })),
-      ),
-    ]);
-
-    return { success: true, data: product };
+      );
+      return { success: true };
+    });
   });
 
 export const deleteAdminProduct = createServerFn({ method: "POST" })

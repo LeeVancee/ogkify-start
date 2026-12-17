@@ -49,7 +49,7 @@ type NormalizedFilterOptions = {
   minPrice?: number;
   maxPrice?: number;
   colors?: Array<string>;
-  sizes?: Array<string>;
+  editions?: Array<string>;
   page: number;
   limit: number;
 };
@@ -65,7 +65,7 @@ function normalizeFilterOptions(
     minPrice: options.minPrice,
     maxPrice: options.maxPrice,
     colors: options.colors?.length ? options.colors : undefined,
-    sizes: options.sizes?.length ? options.sizes : undefined,
+    editions: options.editions?.length ? options.editions : undefined,
     page: options.page ?? 1,
     limit: options.limit ?? 12,
   };

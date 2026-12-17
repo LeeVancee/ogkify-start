@@ -3,7 +3,7 @@ import { count, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
-import { categories, colors, sizes } from "@/db/schema";
+import { categories, colors, editions } from "@/db/schema";
 import type { AdminResourceFormValues } from "@/lib/admin/types";
 
 import { requireAdminSession } from "../require-admin";
@@ -23,7 +23,7 @@ const colorSchema = z.object({
     .regex(/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
 });
 
-const sizeSchema = z.object({
+const editionSchema = z.object({
   name: z.string().trim().min(1).max(50),
   value: z.string().trim().min(1).max(50),
 });
@@ -162,78 +162,78 @@ export const deleteAdminColor = createServerFn({ method: "POST" })
     return { success: true };
   });
 
-export const listAdminSizes = createServerFn().handler(async () => {
-  return db.query.sizes.findMany({
+export const listAdminEditions = createServerFn().handler(async () => {
+  return db.query.editions.findMany({
     orderBy: { name: "asc" },
   });
 });
 
-export const getAdminSizeDetail = createServerFn()
+export const getAdminEditionDetail = createServerFn()
   .validator((id: string) => idSchema.parse(id))
   .handler(async ({ data: id }) => {
-    const size = await db.query.sizes.findFirst({
+    const edition = await db.query.editions.findFirst({
       where: { id },
     });
 
-    if (!size) {
-      throw new Error("Size not found");
+    if (!edition) {
+      throw new Error("Edition not found");
     }
 
-    return size;
+    return edition;
   });
 
-export const saveAdminSize = createServerFn({ method: "POST" })
+export const saveAdminEdition = createServerFn({ method: "POST" })
   .validator((input: { id?: string; values: AdminResourceFormValues }) => ({
     id: input.id,
-    values: sizeSchema.parse(input.values),
+    values: editionSchema.parse(input.values),
   }))
   .handler(async ({ data: input }) => {
     const admin = await requireWritableAdmin();
     if (!admin.ok) return { success: false, error: admin.error };
 
     if (input.id) {
-      const [size] = await db
-        .update(sizes)
+      const [edition] = await db
+        .update(editions)
         .set({
           name: input.values.name,
           value: input.values.value,
           updatedAt: new Date(),
         })
-        .where(eq(sizes.id, input.id))
+        .where(eq(editions.id, input.id))
         .returning();
-      return { success: true, data: size };
+      return { success: true, data: edition };
     }
 
-    const [size] = await db
-      .insert(sizes)
+    const [edition] = await db
+      .insert(editions)
       .values({
         name: input.values.name,
         value: input.values.value,
       })
       .returning();
-    return { success: true, data: size };
+    return { success: true, data: edition };
   });
 
-export const deleteAdminSize = createServerFn({ method: "POST" })
+export const deleteAdminEdition = createServerFn({ method: "POST" })
   .validator((id: string) => idSchema.parse(id))
   .handler(async ({ data: id }) => {
     const admin = await requireWritableAdmin();
     if (!admin.ok) return { success: false, error: admin.error };
 
-    await db.delete(sizes).where(eq(sizes.id, id));
+    await db.delete(editions).where(eq(editions.id, id));
     return { success: true };
   });
 
 export const getAdminResourceCounts = createServerFn().handler(async () => {
-  const [categoryCount, colorCount, sizeCount] = await Promise.all([
+  const [categoryCount, colorCount, editionCount] = await Promise.all([
     db.select({ count: count() }).from(categories),
     db.select({ count: count() }).from(colors),
-    db.select({ count: count() }).from(sizes),
+    db.select({ count: count() }).from(editions),
   ]);
 
   return {
     categoriesCount: categoryCount[0]?.count ?? 0,
     colorsCount: colorCount[0]?.count ?? 0,
-    sizesCount: sizeCount[0]?.count ?? 0,
+    editionsCount: editionCount[0]?.count ?? 0,
   };
 });

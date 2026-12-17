@@ -23,7 +23,7 @@ export interface CartItemView {
   quantity: number;
   image: string;
   colorName?: string | null;
-  sizeValue?: string | null;
+  editionValue?: string | null;
 }
 
 interface UseCartActionsOptions {
@@ -176,7 +176,7 @@ export function CartLineItem(props: CartLineItemProps) {
               {props.item.colorName
                 ? props.item.colorName
                 : t("shop.cart.standard")}
-              {props.item.sizeValue ? ` / ${props.item.sizeValue}` : ""}
+              {props.item.editionValue ? ` / ${props.item.editionValue}` : ""}
             </p>
             {isSheet() ? (
               <p class="mt-2 text-sm font-medium text-slate-900">

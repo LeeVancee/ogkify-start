@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-This is **ogkify**, a full-stack e-commerce application built with the Solid adapter for TanStack Start. It's an online store with admin dashboard for managing products, categories, colors, sizes, and orders.
+This is **ogkify**, a full-stack e-commerce application built with the Solid adapter for TanStack Start. It's an online store with admin dashboard for managing products, categories, colors, editions, and orders.
 
 ## Key Technologies
 
@@ -60,7 +60,7 @@ Routes are defined in `src/routes/` using TanStack Router:
 Located in `src/db/schema.ts` with comprehensive e-commerce entities:
 
 - Users, authentication tables (Better Auth)
-- Products with categories, colors, sizes (many-to-many relationships)
+- Products with categories and purchasable variants defined by color and edition
 - Shopping cart and order management
 - Images linked to products
 

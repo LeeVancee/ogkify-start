@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/solid-start";
-import { and, eq, gte, ilike, lte, or } from "drizzle-orm";
+import { and, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { db } from "@/db";
+import { fromUsdCents } from "@/lib/commerce";
 
 export interface FilterOptions {
   category?: string;
@@ -12,7 +13,7 @@ export interface FilterOptions {
   minPrice?: number;
   maxPrice?: number;
   colors?: Array<string>;
-  sizes?: Array<string>;
+  editions?: Array<string>;
   page?: number;
   limit?: number;
 }
@@ -39,17 +40,7 @@ export const getFeaturedProducts = createServerFn()
       },
       with: {
         category: true,
-        images: true,
-        colors: {
-          with: {
-            color: true,
-          },
-        },
-        sizes: {
-          with: {
-            size: true,
-          },
-        },
+        images: { orderBy: { position: "asc" } },
       },
       orderBy: { createdAt: "desc" },
       limit,
@@ -59,7 +50,7 @@ export const getFeaturedProducts = createServerFn()
       id: product.id,
       name: product.name,
       description: product.description,
-      price: product.price,
+      price: fromUsdCents(product.priceCents),
       images: product.images.map((image) => image.url),
       category: product.category.name || "Uncategorized",
     }));
@@ -78,7 +69,7 @@ export const getFilteredProducts = createServerFn()
         minPrice: z.number().nonnegative().optional(),
         maxPrice: z.number().nonnegative().optional(),
         colors: z.array(z.string()).max(100).optional(),
-        sizes: z.array(z.string()).max(100).optional(),
+        editions: z.array(z.string()).max(100).optional(),
         page: z.number().int().min(1).optional(),
         limit: z.number().int().min(1).max(100).optional(),
       })
@@ -90,7 +81,7 @@ export const getFilteredProducts = createServerFn()
     const offset = (page - 1) * limit;
 
     let orderBy: {
-      price?: "asc" | "desc";
+      priceCents?: "asc" | "desc";
       createdAt?: "asc" | "desc";
       isFeatured?: "asc" | "desc";
     } = { createdAt: "desc" };
@@ -98,10 +89,10 @@ export const getFilteredProducts = createServerFn()
     if (options.sort) {
       switch (options.sort) {
         case "price-asc":
-          orderBy = { price: "asc" };
+          orderBy = { priceCents: "asc" };
           break;
         case "price-desc":
-          orderBy = { price: "desc" };
+          orderBy = { priceCents: "desc" };
           break;
         case "newest":
           orderBy = { createdAt: "desc" };
@@ -119,10 +110,10 @@ export const getFilteredProducts = createServerFn()
             eq(table.isArchived, false),
             options.featured ? eq(table.isFeatured, true) : undefined,
             options.minPrice !== undefined
-              ? gte(table.price, options.minPrice)
+              ? sql`${table.priceCents} >= ${options.minPrice}::numeric * 100`
               : undefined,
             options.maxPrice !== undefined
-              ? lte(table.price, options.maxPrice)
+              ? sql`${table.priceCents} <= ${options.maxPrice}::numeric * 100`
               : undefined,
             options.search
               ? or(
@@ -134,9 +125,11 @@ export const getFilteredProducts = createServerFn()
       },
       with: {
         category: true,
-        images: true,
-        colors: { with: { color: true } },
-        sizes: { with: { size: true } },
+        images: { orderBy: { position: "asc" } },
+        variants: {
+          where: { isActive: true },
+          with: { color: true, edition: true },
+        },
       },
       orderBy,
     });
@@ -147,15 +140,17 @@ export const getFilteredProducts = createServerFn()
       );
     }
 
-    if (options.colors && options.colors.length > 0) {
+    const colorNames = options.colors ?? [];
+    const editionValues = options.editions ?? [];
+    if (colorNames.length || editionValues.length) {
       productsList = productsList.filter((product) =>
-        product.colors.some((pc) => options.colors!.includes(pc.color.name)),
-      );
-    }
-
-    if (options.sizes && options.sizes.length > 0) {
-      productsList = productsList.filter((product) =>
-        product.sizes.some((ps) => options.sizes!.includes(ps.size.value)),
+        product.variants.some(
+          ({ color, edition }) =>
+            (colorNames.length === 0 ||
+              (color && colorNames.includes(color.name))) &&
+            (editionValues.length === 0 ||
+              (edition && editionValues.includes(edition.value))),
+        ),
       );
     }
 
@@ -166,7 +161,7 @@ export const getFilteredProducts = createServerFn()
       id: product.id,
       name: product.name,
       description: product.description,
-      price: product.price,
+      price: fromUsdCents(product.priceCents),
       images: product.images.map((image) => image.url),
       category: product.category.name,
     }));

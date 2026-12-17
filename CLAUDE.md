@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is **ogkify**, a full-stack e-commerce application built with TanStack Start (React full-stack framework). It's an online store with admin dashboard for managing products, categories, colors, sizes, and orders.
+This is **ogkify**, a full-stack e-commerce application built with TanStack Start (React full-stack framework). It's an online store with admin dashboard for managing products, categories, colors, editions, and orders.
 
 ## Key Technologies
 
@@ -60,7 +60,7 @@ Routes are defined in `src/routes/` using TanStack Router:
 Located in `src/db/schema.ts` with comprehensive e-commerce entities:
 
 - Users, authentication tables (Better Auth)
-- Products with categories, colors, sizes (many-to-many relationships)
+- Products with categories and purchasable variants defined by color and edition
 - Shopping cart and order management
 - Images linked to products
 

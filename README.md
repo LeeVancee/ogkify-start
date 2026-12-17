@@ -5,7 +5,7 @@ ogkify is a full-stack e-commerce application built with TanStack Start. It prov
 ## Project Features
 
 - Customer storefront with product listing, product details, search, cart, checkout, profile, and order history
-- Admin dashboard for managing products, categories, colors, sizes, and orders
+- Admin dashboard for managing products, categories, colors, editions, and orders
 - Email and password authentication with Better Auth
 - Product catalog stored in PostgreSQL using Drizzle ORM
 - Product image upload support through Cloudinary

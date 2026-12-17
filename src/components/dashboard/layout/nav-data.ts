@@ -36,8 +36,8 @@ export const dashboardNav = [
         icon: Palette,
       },
       {
-        titleKey: "dashboard.nav.sizes",
-        href: "/dashboard/sizes",
+        titleKey: "dashboard.nav.editions",
+        href: "/dashboard/editions",
         icon: Ruler,
       },
     ],

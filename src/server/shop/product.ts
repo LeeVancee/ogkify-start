@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/solid-start";
 import { z } from "zod";
 
 import { db } from "@/db";
+import { fromUsdCents } from "@/lib/commerce";
 
 export const getProduct = createServerFn()
   .validator((id: string) => z.uuid().parse(id))
@@ -11,17 +12,12 @@ export const getProduct = createServerFn()
       where: { id, isArchived: false },
       with: {
         category: true,
-        colors: {
-          with: {
-            color: true,
-          },
+        variants: {
+          where: { isActive: true },
+          with: { color: true, edition: true },
+          orderBy: { id: "asc" },
         },
-        sizes: {
-          with: {
-            size: true,
-          },
-        },
-        images: true,
+        images: { orderBy: { position: "asc" } },
       },
     });
 
@@ -33,23 +29,18 @@ export const getProduct = createServerFn()
       id: product.id,
       name: product.name,
       description: product.description,
-      price: product.price,
+      price: fromUsdCents(product.priceCents),
       category: product.category.name,
       categoryId: product.categoryId,
-      colors: product.colors.map((pc) => ({
-        id: pc.color.id,
-        name: pc.color.name,
-        value: pc.color.value,
-      })),
-      sizes: product.sizes.map((ps) => ({
-        id: ps.size.id,
-        name: ps.size.name,
-        value: ps.size.value,
+      variants: product.variants.map(({ id, color, edition }) => ({
+        id,
+        color: color?.name ?? null,
+        edition: edition?.name ?? null,
       })),
       images: product.images.length
         ? product.images.map((image) => image.url)
         : ["/product-placeholder.svg"],
-      inStock: true,
+      inStock: product.variants.length > 0,
       freeShipping: true,
     };
   });
@@ -64,7 +55,7 @@ export const getRelatedProducts = createServerFn()
         isArchived: false,
       },
       with: {
-        images: true,
+        images: { orderBy: { position: "asc" } },
       },
       limit: 4,
     });
@@ -73,7 +64,7 @@ export const getRelatedProducts = createServerFn()
       id: product.id,
       name: product.name,
       description: product.description,
-      price: product.price,
+      price: fromUsdCents(product.priceCents),
       images: product.images.length
         ? product.images.map((image) => image.url)
         : ["/product-placeholder.svg"],

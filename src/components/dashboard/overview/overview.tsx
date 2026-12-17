@@ -67,8 +67,8 @@ export function DashboardOverview(props: DashboardOverviewProps) {
       icon: Grid3X3,
     },
     {
-      label: t("dashboard.overview.sizes"),
-      value: props.data.sizesCount,
+      label: t("dashboard.overview.editions"),
+      value: props.data.editionsCount,
       detail: `${props.data.pendingOrders} pending`,
       icon: Ruler,
     },
@@ -97,8 +97,8 @@ export function DashboardOverview(props: DashboardOverviewProps) {
       accent: "bg-slate-400",
     },
     {
-      label: t("dashboard.overview.sizes"),
-      value: props.data.sizesCount,
+      label: t("dashboard.overview.editions"),
+      value: props.data.editionsCount,
       accent: "bg-slate-300",
     },
   ]);
